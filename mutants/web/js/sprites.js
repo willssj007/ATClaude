@@ -4,7 +4,8 @@
 // the torso is a V-shaped shaded polygon, then everything gets a dark colored outline.
 // Costumes are original designs from data-looks.js. Frames: idle0, idle1, attack, cast, hit.
 (function () {
-  const W = 120, H = 104, OX = 54, OY = 99; // canvas size and feet anchor
+  const W = 108, H = 82, OX = 48, OY = 78; // output canvas size and feet anchor
+  const Z = 0.7; // design units -> output pixels (chunky pixels, like hand-made 16-bit sprites)
   const LIGHT = [-0.62, -0.78];
   const FEM = new Set(['jean', 'storm', 'rogue', 'psylocke', 'emma', 'mystique', 'kitty', 'jubilee']);
 
@@ -12,20 +13,20 @@
   // joints: hd (head center), nk (neck), sf/sb (front/back shoulder), ef/eb (elbows), hf/hb (hands),
   //         pf/pb (hips), kf/kb (knees), af/ab (ankles), tf/tb (toes), lean (torso lean in px at shoulders)
   const BASE = {
-    idle0: { hd: [3, -79], sf: [8, -68], sb: [-4, -69], ef: [12, -55], eb: [-5, -56], hf: [16, -62], hb: [3, -61],
-      pf: [4, -44], pb: [-3, -45], kf: [9, -23], kb: [-6, -23], af: [8, -3], ab: [-9, -3], tf: [14, -1], tb: [-3, -1] },
-    idle1: { hd: [3, -78], sf: [8, -67], sb: [-4, -68], ef: [12, -54], eb: [-5, -55], hf: [16, -60], hb: [3, -59],
-      pf: [4, -43], pb: [-3, -44], kf: [9, -22], kb: [-6, -22], af: [8, -3], ab: [-9, -3], tf: [14, -1], tb: [-3, -1] },
-    attack: { hd: [12, -76], sf: [15, -66], sb: [3, -67], ef: [27, -65], eb: [-4, -58], hf: [38, -65], hb: [-8, -50],
-      pf: [6, -42], pb: [-2, -43], kf: [19, -24], kb: [-10, -22], af: [21, -3], ab: [-20, -4], tf: [27, -1], tb: [-15, -1] },
-    cast: { hd: [1, -79], sf: [6, -68], sb: [-5, -69], ef: [18, -70], eb: [8, -72], hf: [29, -72], hb: [20, -78],
-      pf: [3, -44], pb: [-4, -45], kf: [8, -23], kb: [-8, -23], af: [10, -3], ab: [-10, -3], tf: [16, -1], tb: [-4, -1] },
-    hit: { hd: [-6, -75], sf: [-1, -65], sb: [-11, -65], ef: [8, -56], eb: [-18, -60], hf: [13, -66], hb: [-25, -66],
-      pf: [0, -43], pb: [-6, -43], kf: [6, -23], kb: [-9, -22], af: [5, -3], ab: [-13, -3], tf: [11, -1], tb: [-7, -1] },
+    idle0: { hd: [5, -86], sf: [14, -71], sb: [-9, -72], ef: [22, -57], eb: [-4, -56], hf: [28, -67], hb: [11, -75],
+      pf: [7, -44], pb: [-6, -44], kf: [19, -25], kb: [-14, -24], af: [21, -5], ab: [-21, -5], tf: [31, -2], tb: [-12, -2] },
+    idle1: { hd: [5, -84], sf: [14, -69], sb: [-9, -70], ef: [22, -55], eb: [-4, -54], hf: [28, -65], hb: [11, -73],
+      pf: [7, -43], pb: [-6, -43], kf: [19, -24], kb: [-14, -23], af: [21, -5], ab: [-21, -5], tf: [31, -2], tb: [-12, -2] },
+    attack: { hd: [15, -81], sf: [23, -68], sb: [0, -71], ef: [39, -68], eb: [-9, -59], hf: [53, -69], hb: [-6, -50],
+      pf: [9, -42], pb: [-3, -43], kf: [27, -23], kb: [-18, -21], af: [33, -5], ab: [-29, -4], tf: [43, -2], tb: [-21, -2] },
+    cast: { hd: [3, -86], sf: [13, -71], sb: [-9, -72], ef: [29, -70], eb: [14, -77], hf: [42, -75], hb: [33, -83],
+      pf: [6, -44], pb: [-7, -44], kf: [18, -25], kb: [-15, -24], af: [21, -5], ab: [-22, -5], tf: [31, -2], tb: [-13, -2] },
+    hit: { hd: [-8, -81], sf: [3, -68], sb: [-19, -68], ef: [14, -56], eb: [-27, -62], hf: [21, -65], hb: [-34, -72],
+      pf: [1, -43], pb: [-10, -43], kf: [12, -25], kb: [-16, -24], af: [14, -5], ab: [-22, -5], tf: [23, -2], tb: [-14, -2] },
   };
   const CHAIR = { // seated on a hover chair
-    hd: [1, -66], sf: [6, -55], sb: [-5, -56], ef: [13, -45], eb: [-4, -44], hf: [18, -48], hb: [4, -45],
-    pf: [4, -34], pb: [-3, -34], kf: [16, -33], kb: [12, -33], af: [17, -18], ab: [13, -18], tf: [22, -17], tb: [18, -17],
+    hd: [2, -72], sf: [11, -59], sb: [-9, -60], ef: [20, -47], eb: [-4, -46], hf: [26, -54], hb: [9, -52],
+    pf: [5, -37], pb: [-6, -37], kf: [22, -36], kb: [18, -36], af: [23, -19], ab: [19, -19], tf: [31, -18], tb: [27, -18],
   };
 
   // ---------- color tones ----------
@@ -51,41 +52,45 @@
     return sat === 0 ? G.rgb2hex(l2 * 255, l2 * 255, l2 * 255) : G.rgb2hex(f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255);
   }
   const VIVID_KEYS = ['suit', 'chest', 'accent', 'arms', 'gloves', 'legs', 'boots', 'belt', 'cape', 'capeIn', 'coat', 'jacket', 'collar', 'shoulderPads', 'maskColor', 'maskColor2', 'hair', 'wingColor', 'tail', 'trim', 'emblemColor'];
+  // Large clean shading clusters: the middle of a volume stays the base color, a lit rim on the top-left,
+  // a shadow crescent on the bottom-right (instead of many thin bands).
   function lit(nx, ny, bias = 0) {
-    const l = -(nx * LIGHT[0] + ny * LIGHT[1]) * -1; // dot(n, -light) where light points down-right
-    const d = nx * -LIGHT[0] * -1 + 0; void d;
-    const v = -(nx * LIGHT[0] + ny * LIGHT[1]);
-    const s = v + bias;
-    return s > 0.62 ? 2 : s > 0.2 ? 1 : s < -0.62 ? -2 : s < -0.2 ? -1 : 0 + (l > 2 ? 0 : 0);
+    const mag = Math.min(1, Math.hypot(nx, ny));
+    const edge = mag < 0.3 ? 0 : mag > 0.85 ? 1 : (mag - 0.3) / 0.55;
+    const v = -(nx * LIGHT[0] + ny * LIGHT[1]) * (0.35 + 0.65 * edge) + bias;
+    return v > 0.78 ? 2 : v > 0.42 ? 1 : v < -0.62 ? -2 : v < -0.22 ? -1 : 0;
   }
 
   class Buf {
     constructor() { this.p = new Array(W * H).fill(null); }
-    set(x, y, c) { x = Math.round(x) + OX; y = Math.round(y) + OY; if (c && x >= 0 && y >= 0 && x < W && y < H) this.p[y * W + x] = c; }
+    put(x, y, c) { x += OX; y += OY; if (c && x >= 0 && y >= 0 && x < W && y < H) this.p[y * W + x] = c; }
+    set(x, y, c) { this.put(Math.round(x * Z), Math.round(y * Z), c); }
     rawGet(x, y) { return x >= 0 && y >= 0 && x < W && y < H ? this.p[y * W + x] : null; }
-    // tapered capsule with volume shading
+    // tapered capsule with volume shading (inputs in design units)
     cap(a, b, r0, r1, c, bias = 0, flat) {
-      const ax = a[0], ay = a[1], bx = b[0], by = b[1];
+      const ax = a[0] * Z, ay = a[1] * Z, bx = b[0] * Z, by = b[1] * Z; r0 *= Z; r1 *= Z;
       const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
-      const R = Math.max(r0, r1);
-      for (let y = Math.floor(Math.min(ay, by) - R - 1); y <= Math.ceil(Math.max(ay, by) + R + 1); y++)
-        for (let x = Math.floor(Math.min(ax, bx) - R - 1); x <= Math.ceil(Math.max(ax, bx) + R + 1); x++) {
+      const Rm = Math.max(r0, r1);
+      for (let y = Math.floor(Math.min(ay, by) - Rm - 1); y <= Math.ceil(Math.max(ay, by) + Rm + 1); y++)
+        for (let x = Math.floor(Math.min(ax, bx) - Rm - 1); x <= Math.ceil(Math.max(ax, bx) + Rm + 1); x++) {
           const px = x + 0.5 - ax, py = y + 0.5 - ay;
           let t = (px * dx + py * dy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
           const qx = px - dx * t, qy = py - dy * t, d = Math.hypot(qx, qy), r = r0 + (r1 - r0) * t;
           if (d > r) continue;
-          this.set(x, y, flat ? c : tone(c, lit(qx / r, qy / r, bias)));
+          this.put(x, y, flat ? c : tone(c, lit(qx / r, qy / r, bias)));
         }
     }
     ball(cx, cy, rx, ry, c, bias = 0, flat) {
+      cx *= Z; cy *= Z; rx *= Z; ry *= Z;
       for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++)
         for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
           const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry;
           if (nx * nx + ny * ny > 1) continue;
-          this.set(x, y, flat ? c : tone(c, lit(nx, ny, bias)));
+          this.put(x, y, flat ? c : tone(c, lit(nx, ny, bias)));
         }
     }
     poly(pts, c, shade) {
+      pts = pts.map((p) => [p[0] * Z, p[1] * Z]);
       let minY = Infinity, maxY = -Infinity;
       for (const p of pts) { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
       for (let y = Math.floor(minY); y <= Math.ceil(maxY); y++) {
@@ -97,15 +102,16 @@
         xs.sort((p, q) => p - q);
         for (let k = 0; k + 1 < xs.length; k += 2) {
           const x0 = Math.round(xs[k]), x1 = Math.round(xs[k + 1]) - 1;
-          for (let x = x0; x <= x1; x++) this.set(x, y, shade ? tone(c, shade(x, y, x0, x1)) : c);
+          for (let x = x0; x <= x1; x++) this.put(x, y, shade ? tone(c, shade(x, y, x0, x1)) : c);
         }
       }
     }
     line(a, b, c, t = 1) {
-      const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), 1);
+      const ax = a[0] * Z, ay = a[1] * Z, bx = b[0] * Z, by = b[1] * Z;
+      const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1);
       for (let i = 0; i <= n; i++) {
-        const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n;
-        for (let j = 0; j < t; j++) for (let k = 0; k < t; k++) this.set(Math.round(x) - Math.floor(t / 2) + j, Math.round(y) - Math.floor(t / 2) + k, c);
+        const x = ax + ((bx - ax) * i) / n, y = ay + ((by - ay) * i) / n;
+        for (let j = 0; j < t; j++) for (let k = 0; k < t; k++) this.put(Math.round(x) - Math.floor(t / 2) + j, Math.round(y) - Math.floor(t / 2) + k, c);
       }
     }
   }
@@ -120,15 +126,15 @@
     const bulk = L.bulk || 0;
     const J = {};
     const src = L.chair ? CHAIR : BASE[pose];
-    const sw = (fem ? 1.12 : 1.42) * (1 + bulk * 0.16); // shoulder width factor
-    const lw = (fem ? 0.9 : 1.12) * (1 + bulk * 0.2);  // limb thickness factor
+    const sw = (fem ? 0.8 : 1) * (1 + bulk * 0.14); // shoulder width factor
+    const lw = (fem ? 0.74 : 1) * (1 + bulk * 0.17);  // limb thickness factor
     for (const k in src) J[k] = src[k].slice();
     if (L.chair && pose !== 'idle0' && pose !== 'idle1') { const P = BASE[pose]; for (const k of ['ef', 'eb', 'hf', 'hb']) J[k] = [P[k][0] - 2, P[k][1] + 12]; J.hd = [P.hd[0] - 1, P.hd[1] + 13]; }
     if (L.chair && pose === 'idle1') for (const k of ['hd', 'sf', 'sb', 'ef', 'eb', 'hf', 'hb']) J[k][1] += 1;
     // widen shoulders / hips around the torso axis
     const mid = lerp(J.sf, J.sb, 0.5), hipMid = lerp(J.pf, J.pb, 0.5);
     J.sf = add(mid, [(J.sf[0] - mid[0]) * sw, (J.sf[1] - mid[1])]); J.sb = add(mid, [(J.sb[0] - mid[0]) * sw, (J.sb[1] - mid[1])]);
-    const hw = fem ? 1.15 : 1 + bulk * 0.1;
+    const hw = fem ? 1.05 : 0.95 + bulk * 0.1;
     J.pf = add(hipMid, [(J.pf[0] - hipMid[0]) * hw, 0]); J.pb = add(hipMid, [(J.pb[0] - hipMid[0]) * hw, 0]);
     if (bulk >= 2) { for (const k of ['hd']) J[k][1] += 2; }
 
@@ -138,7 +144,7 @@
     const glove = L.gloves || skin;
     const legC = L.legs || suit, bootC = L.boots || legC;
     const hair = L.hair || '#2a1a10';
-    const R = { ua: [4.4 * lw, 3.4 * lw], fa: [3.9 * lw, 3.0 * lw], th: [5.6 * lw, 4.1 * lw], sh: [4.1 * lw, 3.0 * lw], hand: 3.2 * lw, foot: 2.8 * lw };
+    const R = { ua: [6.2 * lw, 5.0 * lw], fa: [5.6 * lw, 4.6 * lw], th: [8.2 * lw, 6.0 * lw], sh: [6.0 * lw, 4.6 * lw], hand: (fem ? 4.6 : 6.2) * (1 + bulk * 0.12), foot: 4.6 * lw };
 
     // ===== behind everything =====
     if (L.wings) {
@@ -173,6 +179,7 @@
     // ===== back limbs (darker) =====
     const backArm = () => {
       b.cap(J.sb, J.eb, R.ua[0], R.ua[1], sleeve, -0.45);
+      b.ball(J.sb[0], J.sb[1] + 1, R.ua[0] * 1.15, R.ua[0], sleeve, -0.5);
       b.cap(J.eb, J.hb, R.fa[0], R.fa[1], L.gauntlet ? glove : sleeve, -0.45);
       b.ball(J.hb[0], J.hb[1], R.hand, R.hand, glove, -0.45);
     };
@@ -182,10 +189,13 @@
         return;
       }
       b.cap(p, k, R.th[0], R.th[1], legC, bias);
-      const bootTop = lerp(k, a, L.boots && L.boots !== legC ? 0.35 : 0.85);
-      b.cap(k, bootTop, R.sh[0] * 1.05, R.sh[0] * 0.95, legC, bias);
-      b.cap(bootTop, a, R.sh[0] * 1.08, R.sh[1] * 1.05, bootC, bias);
-      b.cap(a, t, R.foot, R.foot * 0.8, bootC, bias);
+      const th = lerp(p, k, 0.4); b.ball(th[0] + 1, th[1], R.th[0] * 0.95, R.th[0] * 1.15, legC, bias + 0.05);
+      const bootTop = lerp(k, a, L.boots && L.boots !== legC ? 0.3 : 0.85);
+      b.cap(k, bootTop, R.sh[0] * 1.05, R.sh[0], legC, bias);
+      const calf = lerp(k, a, 0.32); b.ball(calf[0] - 1.5, calf[1], R.sh[0] * 1.1, R.sh[0] * 1.3, L.boots && L.boots !== legC ? bootC : legC, bias);
+      b.cap(bootTop, a, R.sh[0] * 1.15, R.sh[1] * 1.15, bootC, bias);
+      b.cap(a, t, R.foot * 1.1, R.foot * 0.85, bootC, bias);
+      b.cap(add(a, [-2, 3]), add(t, [1, 1]), R.foot * 0.55, R.foot * 0.55, tone(bootC, -2), 0, true);
       if (L.armor || L.kneePads) b.ball(k[0] + 1, k[1], R.sh[0] + 0.6, R.sh[0], L.accent || tone(legC, 1), bias);
     };
     backArm();
@@ -195,11 +205,18 @@
     // ===== torso =====
     const sf = J.sf, sb = J.sb, pf = J.pf, pb = J.pb;
     const waistF = lerp(sf, pf, 0.72), waistB = lerp(sb, pb, 0.72);
-    const taper = fem ? 2.4 : 1.2 + bulk * 0.2;
-    const tPts = [add(sb, [-1.5, -1.5]), add(lerp(sb, sf, 0.5), [0, -2.5]), add(sf, [2, -1.5]), add(sf, [3.5, 4]), add(sf, [3, 9]), add(waistF, [-taper + 1.5, 0]), add(pf, [1.5, 1]), add(pb, [-1.5, 1]), add(waistB, [taper - 1, 0]), add(sb, [-3.5, 7])];
+    const taper = fem ? 4 : 5 - bulk * 1.5;
+    const tPts = [add(sb, [-3, -3]), add(lerp(sb, sf, 0.5), [0, -4]), add(sf, [3, -3]), add(sf, [6, 4]), add(sf, [5, 12]), add(waistF, [-taper + 2, 0]), add(pf, [2, 2]), add(pb, [-2, 2]), add(waistB, [taper - 1, 0]), add(sb, [-6, 10])];
     b.poly(tPts, suit, spanShade(0.05));
     if (bulk >= 3) b.ball(lerp(waistF, waistB, 0.4)[0] + 3, waistF[1] + 2, 11, 9, suit, 0.1);
-    if (fem) { const c = lerp(sf, sb, 0.4); b.ball(c[0] + 4, c[1] + 6, 3.4, 2.8, suit, 0.15); }
+    // sculpted masses: pecs + abs (each with its own highlight, like hand-shaded 16-bit sprites)
+    const pecF = add(lerp(sb, sf, 0.7), [0, 8]), pecB = add(lerp(sb, sf, 0.28), [0, 8]);
+    if (fem) { b.ball(pecF[0], pecF[1], 5, 4.4, suit, 0.15); b.ball(pecB[0], pecB[1], 4, 3.8, suit, -0.2); }
+    else if (!L.armor && bulk < 3) {
+      b.ball(pecB[0], pecB[1], 7, 5.6, suit, -0.15); b.ball(pecF[0], pecF[1], 8.4, 6.2, suit, 0.1);
+      const ab = lerp(lerp(sb, sf, 0.55), lerp(pb, pf, 0.55), 0.62);
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) b.ball(ab[0] - 2.4 + k * 5, ab[1] - 4 + r * 4.6, 2.8, 2.3, suit, k ? -0.1 : 0.15);
+    }
     // chest plate / panels
     const chestTop = lerp(sb, sf, 0.5);
     if (L.chest && L.chest !== suit) {
@@ -209,10 +226,7 @@
       b.poly([add(sf, [0, 3]), add(sf, [3, 3]), add(waistF, [1, 0]), add(waistF, [-2, 0])], tone(L.accent, -1));
       b.poly([add(sb, [-2, 3]), add(sb, [1, 3]), add(waistB, [1, 0]), add(waistB, [-2, 0])], tone(L.accent, -1));
     }
-    if (!L.armor && !fem && bulk < 3 && !L.chest) { // muscle definition
-      const c = lerp(sb, sf, 0.55);
-      b.line(add(c, [-3, 7]), add(c, [3, 7]), tone(suit, -1)); b.line(add(c, [0, 8]), add(lerp(waistF, waistB, 0.5), [0, -2]), tone(suit, -1));
-    }
+
     if (L.armor) { const c = lerp(waistF, waistB, 0.5); for (let k = 0; k < 3; k++) b.line(add(c, [-5, -4 + k * 3]), add(c, [5, -4 + k * 3]), tone(suit, -2)); }
     if (L.trim) { const c0 = lerp(sb, sf, 0.55), c1 = lerp(pf, pb, 0.5); b.line(add(c0, [0, 9]), add(c1, [0, -3]), L.trim); }
     if (L.jacket || L.coat) {
@@ -248,11 +262,14 @@
 
     // ===== front arm =====
     b.cap(J.sf, J.ef, R.ua[0], R.ua[1], sleeve, 0.05);
+    const bic = lerp(J.sf, J.ef, 0.55); b.ball(bic[0], bic[1], R.ua[0] * 1.02, R.ua[0] * 0.92, sleeve, 0.05);
+    b.ball(J.sf[0], J.sf[1] + 1, R.ua[0] * 1.3, R.ua[0] * 1.12, sleeve, 0.1);
     if (L.shoulderPads) b.ball(J.sf[0], J.sf[1] - 0.5, R.ua[0] + 0.6, R.ua[0] - 0.8, L.shoulderPads, 0.1);
     b.cap(J.ef, J.hf, R.fa[0], R.fa[1], L.bareArms && L.gloves && L.gloves !== skin ? L.gloves : sleeve, 0.05);
     const gl = lerp(J.ef, J.hf, 0.55);
     if (L.gloves && !L.bareArms) b.cap(gl, J.hf, R.fa[0] * 1.08, R.fa[1] * 1.1, glove, 0.05);
-    b.ball(J.hf[0], J.hf[1], R.hand, R.hand * 0.95, glove, 0.1);
+    b.ball(J.hf[0], J.hf[1], R.hand, R.hand * 0.92, glove, 0.1);
+    b.ball(J.hf[0] + 1.5, J.hf[1] - 1, R.hand * 0.55, R.hand * 0.45, glove, 0.6);
     drawWeapon(b, L, J, pose);
   }
 
@@ -267,9 +284,9 @@
   function drawHead(b, L, J, pose, fem, ex, hair) {
     const h = J.hd, skin = L.skin;
     const closed = pose === 'hit';
-    const hr = 6.4, vr = 7.4;
+    const hr = 7.6, vr = 8.6;
     // neck
-    b.cap(add(h, [-1, 5]), lerp(J.sf, J.sb, 0.55), 2.6, 3.0, tone(skin, -1));
+    b.cap(add(h, [-1, 5]), add(h, [-1.5, 11]), 3.2, 3.6, tone(skin, -1), 0, true);
     // head + jaw
     b.ball(h[0], h[1], hr, vr, skin, 0.1);
     b.poly([add(h, [-3, 2]), add(h, [6, 1]), add(h, [6.5, 4]), add(h, [3, 7.5]), add(h, [-2, 7])], skin, (x) => (x > h[0] + 4 ? -1 : 0));
@@ -396,7 +413,7 @@
       b.ball(0, cy + 17, 5, 2, '#7ad8ff', 0, true); b.ball(0, cy + 21, 2.5, 3, '#c8f4ff', 0, true);
       return;
     }
-    const k = 1.08; // big frame
+    const k = 0.95; // big frame
     const J = {}; for (const key in P) J[key] = [P[key][0] * k, P[key][1] * k];
     J.hd[1] += 4; J.sf[0] += 3; J.sb[0] -= 3;
     const capR = (a, c, r0, r1, col, bias) => b.cap(J[a], J[c], r0, r1, col, bias);
@@ -424,7 +441,7 @@
       const c = b.rawGet(x, y);
       if (c) { out[y * W + x] = c; continue; }
       const n = b.rawGet(x - 1, y) || b.rawGet(x + 1, y) || b.rawGet(x, y - 1) || b.rawGet(x, y + 1);
-      if (n) out[y * W + x] = G.mix(G.shade(n, -0.7), '#0a0614', 0.5);
+      if (n) out[y * W + x] = G.mix(G.shade(n, -0.72), '#140c3c', 0.55);
     }
     b.p = out;
     return b;
@@ -447,7 +464,7 @@
 
   const cache = new Map();
   // sprite geometry for the battle view: anchor at the feet, reference points in sprite pixels
-  G.SPRITE = { W, H, AX: OX, AY: OY, crop: [OX - 44, OY - 96, 88, 99], center: [OX + 2, OY - 46], head: [OX + 6, OY - 79], hand: [OX + 18, OY - 62], top: [OX + 2, OY - 92] };
+  G.SPRITE = { W, H, AX: OX, AY: OY, crop: [OX - 34, OY - 72, 70, 74], center: [OX + 3, OY - 36], head: [OX + 6, OY - 60], hand: [OX + 20, OY - 47], top: [OX + 3, OY - 70] };
   const lookCache = new Map();
   G.lookFor = (id, awakened) => {
     const key = id + (awakened ? '+' : '');
@@ -480,8 +497,8 @@
         const c = document.createElement('canvas');
         const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
         const robot = G.lookFor(heroId, awakened).robot;
-        if (crop) { c.width = c.height = 120; const L = G.lookFor(heroId, awakened); const s = robot ? (L.small ? 36 : 56) : 34; ctx.drawImage(src, OX - s / 2 + 2, robot ? (L.small ? OY - 64 : 0) : OY - 92, s, s, 0, 0, 120, 120); }
-        else { c.width = 180; c.height = 180; ctx.drawImage(src, OX - 45, OY - 92, 90, 94, 0, 0, 180, 188); }
+        if (crop) { c.width = c.height = 120; const L = G.lookFor(heroId, awakened); const s = robot ? (L.small ? 30 : 40) : 24; ctx.drawImage(src, OX - s / 2 + 3, robot ? (L.small ? OY - 48 : OY - 74) : OY - 72, s, s, 0, 0, 120, 120); }
+        else { c.width = 180; c.height = 180; ctx.drawImage(src, OX - 36, OY - 74, 72, 76, 0, 0, 180, 190); }
         urls.set(k, c.toDataURL());
       }
       return urls.get(k);
