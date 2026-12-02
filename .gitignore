@@ -15,3 +15,8 @@ android/local.properties
 windows/bin/
 windows/obj/
 .jvmdg/
+mutants/android/.gradle/
+mutants/android/build/
+mutants/android/app/build/
+mutants/android/app/src/main/assets/
+mutants/android/local.properties
