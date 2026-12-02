@@ -15,6 +15,14 @@
     m.set(color, c); return c;
   }
 
+  function skillGlyph(sk) {
+    const t = sk.tgt;
+    if (sk.heal || sk.revive) return G.svg('dna');
+    if (t === 'allies' || t === 'ally' || t === 'self') return G.svg('shield');
+    if (t === 'enemies') return G.svg('cosmic');
+    if (t === 'rand') return G.svg('fast');
+    return G.svg('swords');
+  }
   class BattleView {
     constructor(root, stage, allySpecs, opts) {
       this.root = root; this.stage = stage; this.opts = opts;
@@ -43,11 +51,11 @@
           <canvas class="bcanvas"></canvas>
           <div class="btop">
             <div class="binfo"><div class="bstage">${G.esc(this.stage.title)}</div><div class="bwave"></div></div>
-            <div class="bboss"></div>
+            <div class="bmid"><div class="torder"></div><div class="bboss"></div></div>
             <div class="bctrl">
-              <button class="bbtn bauto">AUTO</button>
-              <button class="bbtn bspd">x1</button>
-              <button class="bbtn bpause">❚❚</button>
+              <button class="bbtn bauto">${G.svg('auto')}<span>AUTO</span></button>
+              <button class="bbtn bspd">${G.svg('fast')}<span>x1</span></button>
+              <button class="bbtn bpause">${G.svg('pause')}</button>
             </div>
           </div>
           <div class="bbottom">
@@ -61,7 +69,7 @@
       this.el = {
         canvas: r.querySelector('.bcanvas'), wave: r.querySelector('.bwave'), boss: r.querySelector('.bboss'),
         auto: r.querySelector('.bauto'), spd: r.querySelector('.bspd'), pause: r.querySelector('.bpause'),
-        turn: r.querySelector('.bturn'), skills: r.querySelector('.bskills'), tip: r.querySelector('.btip'),
+        turn: r.querySelector('.bturn'), order: r.querySelector('.torder'), skills: r.querySelector('.bskills'), tip: r.querySelector('.btip'),
         banner: r.querySelector('.bbanner'), modal: r.querySelector('.bmodal'),
       };
       this.ctx = this.el.canvas.getContext('2d');
@@ -77,7 +85,7 @@
     }
     updateCtrl() {
       this.el.auto.classList.toggle('on', this.auto);
-      this.el.spd.textContent = 'x' + this.speed;
+      this.el.spd.querySelector('span').textContent = 'x' + this.speed;
       this.el.wave.textContent = `Wave ${this.B.waveIdx + 1}/${this.B.waves.length}`;
     }
     showPause() {
@@ -129,7 +137,7 @@
           else p = ALLY_POS[slot] || ALLY_POS[0];
         }
         const x = side === 0 ? p.x : LW - p.x;
-        const s = u.boss ? 3.3 : (u.def.look.bulk >= 2 ? 2.15 : 2);
+        const s = u.boss ? 1.9 : 1.28;
         this.views.set(u, { u, hx: x, hy: p.y, x: side ? x + 120 : x - 120, y: p.y, s, face: side === 0 ? 1 : -1, alpha: side ? 0 : 1, flash: 0, flashC: '#fff',
           pose: null, poseUntil: 0, hp: u.hp, lag: u.hp, dead: !u.alive, deadT: 0, fx: [], phase: Math.random() * 1000, faceFlip: 1, glow: 0, glowC: '#fff' });
         if (side) { const v = this.views.get(u); this.tween(v, { x, alpha: 1 }, 450, 'out'); }
@@ -200,11 +208,11 @@
     screenFlash(c, a = 0.6) { this.flashC = c; this.flashA = a; }
 
     // anchor points on a unit view (sprite pixel coords -> logical)
-    pt(v, px, py) { return { x: v.x + v.face * v.faceFlip * (px - 24) * v.s, y: v.y - (46 - py) * v.s }; }
-    center(v) { return this.pt(v, 24, 28); }
-    head(v) { return this.pt(v, 28, 14); }
-    hand(v) { return this.pt(v, 35, 26); }
-    top(v) { return this.pt(v, 24, 2); }
+    pt(v, px, py) { return { x: v.x + v.face * v.faceFlip * (px - G.SPRITE.AX) * v.s, y: v.y - (G.SPRITE.AY - py) * v.s }; }
+    center(v) { return this.pt(v, ...G.SPRITE.center); }
+    head(v) { return this.pt(v, ...G.SPRITE.head); }
+    hand(v) { return this.pt(v, ...G.SPRITE.hand); }
+    top(v) { return this.pt(v, ...G.SPRITE.top); }
 
     projectile(from, to, ms, draw, trail) {
       return new Promise((res) => {
@@ -248,10 +256,10 @@
       if (this.inputResolve && this.selSkill) {
         const valid = this.B.validTargets(this.inputUnit, this.selSkill);
         const pulse = 0.5 + 0.5 * Math.sin(this.time / 150);
-        for (const u of valid) { const v = this.v(u); if (!v) continue; c.strokeStyle = u.side === 0 ? `rgba(90,255,140,${0.5 + pulse * 0.5})` : `rgba(255,90,90,${0.5 + pulse * 0.5})`; c.lineWidth = 2; c.beginPath(); c.ellipse(v.x, v.y + 2, 26 * v.s / 2, 8 * v.s / 2, 0, 0, 7); c.stroke(); }
+        for (const u of valid) { const v = this.v(u); if (!v) continue; c.strokeStyle = u.side === 0 ? `rgba(90,255,140,${0.5 + pulse * 0.5})` : `rgba(255,90,90,${0.5 + pulse * 0.5})`; c.lineWidth = 2; c.beginPath(); c.ellipse(v.x, v.y + 1, 22 * v.s, 6 * v.s, 0, 0, 7); c.stroke(); }
       }
       // shadows
-      for (const v of views) { c.fillStyle = `rgba(0,0,0,${0.35 * v.alpha * (1 - v.deadT)})`; c.beginPath(); c.ellipse(v.x, v.y + 2, 13 * v.s, 3.5 * v.s, 0, 0, 7); c.fill(); }
+      for (const v of views) { c.fillStyle = `rgba(0,0,0,${0.35 * v.alpha * (1 - v.deadT)})`; c.beginPath(); c.ellipse(v.x, v.y + 1, 20 * v.s, 5 * v.s, 0, 0, 7); c.fill(); }
       views.sort((a, b) => a.y - b.y + (a.front ? 1000 : 0) - (b.front ? 1000 : 0));
       for (const v of views) this.drawUnit(c, v);
       // particles
@@ -290,22 +298,22 @@
       // awakened aura / boss aura
       const aura = G.spriteAura(u.heroId, u.awakened) || (u.boss ? '#ff3a5a' : null);
       if (aura) {
-        const r = 22 * v.s * (1 + 0.06 * Math.sin(this.time / 200));
-        const g = c.createRadialGradient(0, -22 * v.s, 2, 0, -22 * v.s, r);
+        const r = 46 * v.s * (1 + 0.06 * Math.sin(this.time / 200));
+        const g = c.createRadialGradient(0, -46 * v.s, 2, 0, -46 * v.s, r);
         g.addColorStop(0, aura + '66'); g.addColorStop(1, aura + '00');
-        c.fillStyle = g; c.beginPath(); c.arc(0, -22 * v.s, r, 0, 7); c.fill();
+        c.fillStyle = g; c.beginPath(); c.arc(0, -46 * v.s, r, 0, 7); c.fill();
       }
       if (v.glow > 0) {
-        const g = c.createRadialGradient(0, -22 * v.s, 2, 0, -22 * v.s, 30 * v.s);
+        const g = c.createRadialGradient(0, -46 * v.s, 2, 0, -46 * v.s, 52 * v.s);
         g.addColorStop(0, v.glowC); g.addColorStop(1, 'rgba(0,0,0,0)');
-        c.globalAlpha = alpha * v.glow; c.fillStyle = g; c.beginPath(); c.arc(0, -22 * v.s, 30 * v.s, 0, 7); c.fill(); c.globalAlpha = alpha;
+        c.globalAlpha = alpha * v.glow; c.fillStyle = g; c.beginPath(); c.arc(0, -46 * v.s, 52 * v.s, 0, 7); c.fill(); c.globalAlpha = alpha;
       }
       c.scale(v.face * v.faceFlip * v.s, v.s);
       // stun/freeze tint
-      c.drawImage(spr, -24, -46);
+      c.drawImage(spr, -G.SPRITE.AX, -G.SPRITE.AY);
       const frozen = v.fx.includes('freeze');
-      if (frozen) { c.globalAlpha = alpha * 0.55; c.drawImage(silhouette(spr, '#9ad8ff'), -24, -46); c.globalAlpha = alpha; }
-      if (v.flash > 0) { c.globalAlpha = alpha * v.flash; c.drawImage(silhouette(spr, v.flashC), -24, -46); }
+      if (frozen) { c.globalAlpha = alpha * 0.55; c.drawImage(silhouette(spr, '#9ad8ff'), -G.SPRITE.AX, -G.SPRITE.AY); c.globalAlpha = alpha; }
+      if (v.flash > 0) { c.globalAlpha = alpha * v.flash; c.drawImage(silhouette(spr, v.flashC), -G.SPRITE.AX, -G.SPRITE.AY); }
       c.restore();
       // status bubbles over head
       if (!v.dead && (v.fx.includes('stun') || v.fx.includes('sleep'))) {
@@ -387,21 +395,25 @@
       if (!boss) { el.innerHTML = ''; return; }
       const v = this.v(boss);
       const pct = Math.max(0, (v ? v.hp : boss.hp) / boss.maxHp) * 100;
-      el.innerHTML = `<div class="bossname"><span class="egem" style="background:${G.ELEMENTS[boss.element].color}"></span>${G.esc(boss.name)}</div>
+      el.innerHTML = `<div class="bossname">${G.elIcon(boss.element, 'sm')}${G.esc(boss.name)}</div>
         <div class="bossbar"><div style="width:${pct}%"></div></div>`;
     }
     setTurnLabel(u) {
       if (!u) { this.el.turn.textContent = ''; return; }
-      this.el.turn.innerHTML = `<span class="egem" style="background:${G.ELEMENTS[u.element].color}"></span>${G.esc(u.name)}'s turn`;
+      this.el.turn.innerHTML = `${G.elIcon(u.element, 'sm')}${G.esc(u.name)}'s turn`;
       this.el.turn.className = 'bturn ' + (u.side === 0 ? 'ally' : 'enemy');
+    }
+    renderOrder(cur) {
+      const next = [cur].concat(this.B.predictOrder(6));
+      this.el.order.innerHTML = next.map((u, i) => `<div class="to ${u.side ? 'foe' : 'ally'} ${i === 0 ? 'now' : ''}"><img class="pix" src="${G.portraitURL(u.heroId, u.awakened, true)}"></div>`).join('');
     }
     renderSkills(u) {
       const box = this.el.skills;
       if (!u) { box.innerHTML = ''; return; }
       const av = this.B.availableSkills(u);
       box.innerHTML = av.map((a, i) => `<button class="skillbtn ${a.ok ? '' : 'off'} ${this.selSkill === a.skill ? 'sel' : ''}" data-i="${i}">
-          <span class="sk-ico" style="--c:${G.ELEMENTS[u.element].color}">${['I', 'II', 'III'][a.skill.idx]}</span>
-          <span class="sk-name">${G.esc(a.skill.name)}</span>${a.cd > 0 ? `<span class="sk-cd">${a.cd}</span>` : ''}</button>`).join('');
+          <span class="sk-ico" style="--c:${G.ELEMENTS[u.element].color}">${skillGlyph(a.skill)}<i class="sk-n">${a.skill.idx + 1}</i></span>
+          <span class="sk-name">${G.esc(a.skill.name)}</span>${a.cd > 0 ? `<span class="sk-cd" style="--p:${Math.round(a.cd / a.skill.cd * 100)}%"><b>${a.cd}</b></span>` : ''}</button>`).join('');
       box.querySelectorAll('.skillbtn').forEach((b) => {
         b.onclick = () => {
           const a = av[+b.dataset.i];
@@ -447,9 +459,9 @@
       let best = null, bd = Infinity;
       for (const u of valid) {
         const v = this.v(u); if (!v) continue;
-        const cx = v.x, cy = v.y - 22 * v.s;
+        const cx = v.x, cy = v.y - 46 * v.s;
         const dx = Math.abs(px - cx), dy = Math.abs(py - cy);
-        if (dx < 16 * v.s + 10 && dy < 26 * v.s + 10) { const d = dx + dy; if (d < bd) { bd = d; best = u; } }
+        if (dx < 20 * v.s + 10 && dy < 46 * v.s + 10) { const d = dx + dy; if (d < bd) { bd = d; best = u; } }
       }
       if (best) { G.sfx('click'); this.finishInput({ skill, target: best }); }
     }
@@ -472,7 +484,7 @@
           if (B.enemies.some((u) => u.boss)) { G.sfx('boom'); this.shake(8); await this.banner('BOSS', '#ff3a5a'); }
         }
         const u = B.nextActor();
-        this.activeUnit = u; this.setTurnLabel(u);
+        this.activeUnit = u; this.setTurnLabel(u); this.renderOrder(u);
         const { events, skip } = B.beginTurn(u);
         await this.play(events);
         if (this.aborted) return;
@@ -589,7 +601,7 @@
       ctx.wound = true;
       if (anim === 'melee' && tv) {
         sv.front = true;
-        const dx = tv.x - sv.face * (12 * (tv.s + sv.s) + 4);
+        const dx = tv.x - sv.face * (20 * (tv.s + sv.s) + 4);
         if (Math.abs(sv.x - dx) > 4) await this.tween(sv, { x: dx, y: tv.y + 1 }, 200, 'io');
         sv.pose = 'attack'; sv.poseUntil = this.time + 320;
         ctx.moved = true;
@@ -598,7 +610,7 @@
         const c0 = this.center(sv); this.smoke(c0.x, c0.y); this.text(c0.x, c0.y - 30, 'BAMF!', '#c8a8ff', 16, { life: 700 });
         sv.alpha = 0;
         await this.wait(120);
-        sv.faceFlip = -1; sv.x = tv.x + sv.face * (12 * (tv.s + sv.s) + 2); sv.y = tv.y + 1; sv.front = true;
+        sv.faceFlip = -1; sv.x = tv.x + sv.face * (20 * (tv.s + sv.s) + 2); sv.y = tv.y + 1; sv.front = true;
         const c1 = this.center(sv); this.smoke(c1.x, c1.y);
         sv.alpha = 1; sv.pose = 'attack'; sv.poseUntil = this.time + 320;
         ctx.moved = true;

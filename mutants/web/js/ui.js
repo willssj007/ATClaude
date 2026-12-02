@@ -9,12 +9,13 @@
 
   // ---------- small components ----------
   const starsHtml = (n, aw) => `<span class="stars ${aw ? 'aw' : ''}">${'★'.repeat(n)}</span>`;
-  const egem = (el) => `<span class="egem" style="background:${G.ELEMENTS[el].color}" title="${G.ELEMENTS[el].name}"></span>`;
-  const cur = (icon, n, cls = '') => `<span class="cur ${cls}"><i>${icon}</i>${G.fmt(n)}</span>`;
-  G.ICON = { gold: '🪙', crystals: '💎', keys: '🔑', signals: '📡', ess: '🧬' };
+  const egem = (el) => G.elIcon(el, 'sm');
+  const cur = (icon, n, cls = '') => `<span class="pill ${cls}"><i>${icon}</i><b>${G.fmt(n)}</b></span>`;
+  G.ICON = { gold: G.svg('gold'), crystals: G.svg('crystal'), keys: G.svg('key'), signals: G.svg('signal'), ess: G.svg('dna'), xp: G.svg('xp') };
 
   function animCanvas(heroId, aw, scale = 2, cls = '') {
-    return `<canvas class="anim ${cls}" data-hero="${heroId}" data-aw="${aw ? 1 : 0}" data-scale="${scale}" width="${48 * scale}" height="${48 * scale}"></canvas>`;
+    const [, , cw, ch] = G.SPRITE.crop;
+    return `<canvas class="anim ${cls}" data-hero="${heroId}" data-aw="${aw ? 1 : 0}" width="${cw * 2}" height="${ch * 2}" style="--sc:${scale}"></canvas>`;
   }
   let animFrame = 0;
   function drawAnims(root = document) {
@@ -22,7 +23,8 @@
       const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
       const pose = c.dataset.pose || (animFrame % 2 ? 'idle1' : 'idle0');
       ctx.clearRect(0, 0, c.width, c.height);
-      ctx.drawImage(G.sprite(c.dataset.hero, c.dataset.aw === '1', pose), 0, 0, c.width, c.height);
+      const [sx, sy, sw, sh] = G.SPRITE.crop;
+      ctx.drawImage(G.sprite(c.dataset.hero, c.dataset.aw === '1', pose), sx, sy, sw, sh, 0, 0, c.width, c.height);
     }
   }
   setInterval(() => { animFrame++; drawAnims(); }, 480);
@@ -30,10 +32,11 @@
   function heroCard(h, opts = {}) {
     const def = G.HEROES[h.id];
     const inTeam = G.S.team.includes(h.uid);
-    return `<div class="hcard el-${def.element} ${opts.sel ? 'sel' : ''} ${opts.dim ? 'dim' : ''}" data-uid="${h.uid}">
+    return `<div class="hcard r${h.stars} el-${def.element} ${opts.sel ? 'sel' : ''} ${opts.dim ? 'dim' : ''}" data-uid="${h.uid}">
       <img class="pix" src="${G.portraitURL(h.id, h.awakened)}" alt="">
-      <div class="hc-top">${egem(def.element)}${h.isNew ? '<span class="newtag">NEW</span>' : ''}${inTeam && opts.showTeam !== false ? '<span class="teamtag">TEAM</span>' : ''}${h.locked ? '<span class="locktag">🔒</span>' : ''}</div>
-      <div class="hc-bot">${starsHtml(h.stars, h.awakened)}<span class="lv">Lv${h.level}</span></div>
+      <div class="hc-top">${egem(def.element)}<span class="hc-lv">${h.level}</span></div>
+      <div class="hc-tags">${h.isNew ? '<span class="newtag">NEW</span>' : ''}${inTeam && opts.showTeam !== false ? '<span class="teamtag">TEAM</span>' : ''}${h.locked ? `<span class="locktag">${G.svg('lock')}</span>` : ''}</div>
+      <div class="hc-bot">${starsHtml(h.stars, h.awakened)}</div>
       ${opts.label ? `<div class="hc-label">${opts.label}</div>` : ''}
     </div>`;
   }
@@ -41,11 +44,11 @@
 
   function topbar(title, back = true) {
     const S = G.S;
-    return `<div class="topbar">
-      ${back ? '<button class="back" data-act="back">‹</button>' : '<span class="logo-small">X-MEN <b>CEREBRO WARS</b></span>'}
+    return `<header class="topbar">
+      ${back ? `<button class="iconbtn back" data-act="back">${G.svg('back')}</button>` : '<div class="brand"><span class="brand-x">X</span><div><b>CEREBRO WARS</b><small>X-Men squad</small></div></div>'}
       ${title ? `<div class="title">${title}</div>` : ''}
       <div class="curs">${cur(G.ICON.gold, S.gold)}${cur(G.ICON.crystals, S.crystals)}${cur(G.ICON.keys, S.keys)}${cur(G.ICON.signals, S.signals)}</div>
-    </div>`;
+    </header>`;
   }
   function toast(msg, cls = '') {
     const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = msg;
@@ -86,7 +89,7 @@
     const fn = SCREENS[current.name];
     const root = app();
     root.className = 'screen-' + current.name;
-    root.innerHTML = fn.html(current.params);
+    root.innerHTML = `<div class="screen">${fn.html(current.params)}</div>`;
     root.onclick = (e) => {
       const a = e.target.closest('[data-act]');
       if (!a) return;
@@ -112,23 +115,37 @@
       const team = G.teamHeroes();
       const S = G.S;
       const newCount = S.heroes.filter((h) => h.isNew).length;
+      const ai = Math.max(0, G.AREAS.findIndex((a, i) => G.areaUnlocked(i) && !(i + 1 < G.AREAS.length && G.areaUnlocked(i + 1))));
+      const A = G.AREAS[ai]; const prog = (S.progress.campaign[A.id] ?? -1) + 1;
+      const power = team.reduce((s, h) => s + G.heroPower(h), 0);
+      const order = [team[2], team[0], team[1], team[3]];
       return `${topbar('', false)}
       <div class="home">
-        <div class="home-scene" style="background-image:url(${homeBg()})">
-          <div class="home-title"><div class="t1">X-MEN</div><div class="t2">CEREBRO WARS</div></div>
-          <div class="home-team">${team.map((h) => `<div class="ht">${animCanvas(h.id, h.awakened, 2)}<div class="ht-name">${G.esc(G.heroDisplayName(G.HEROES[h.id], h.awakened))}</div></div>`).join('')}</div>
-        </div>
-        <div class="home-menu">
-          <button class="tile big t-campaign" data-act="campaign"><i>🗺️</i><b>Campaign</b><small>Story missions</small></button>
-          <button class="tile t-dungeon" data-act="dungeons"><i>🏛️</i><b>Dungeons</b><small>Gear · Essences · Gold</small></button>
-          <button class="tile t-arena" data-act="arena"><i>🏆</i><b>Arena</b><small>Rating ${S.arena.rating}</small></button>
-          <button class="tile t-summon" data-act="summon"><i>🧠</i><b>Cerebro</b><small>Summon mutants</small></button>
-          <button class="tile t-roster" data-act="roster"><i>🧬</i><b>Mutants</b><small>${S.heroes.length} recruited${newCount ? ` · <span class="hl">${newCount} new</span>` : ''}</small></button>
-          <button class="tile t-gear" data-act="gear"><i>🛡️</i><b>Gear</b><small>${S.gear.length} pieces</small></button>
-          <button class="tile t-shop" data-act="shop"><i>🛒</i><b>Shop</b><small>Spend crystals</small></button>
-          <button class="tile t-settings" data-act="settings"><i>⚙️</i><b>Settings</b><small>Save · Sound</small></button>
-        </div>
-      </div>`;
+        <section class="showcase" style="background-image:url(${homeBg()})">
+          <div class="pads">${order.map((h, i) => h ? `<div class="pad ${h === team[0] ? 'lead' : ''}" style="--d:${i * 0.15}s">${animCanvas(h.id, h.awakened, 2)}<div class="pad-ring"></div>
+            <div class="pad-name">${h === team[0] ? G.svg('crown', 'crown') : ''}${G.esc(G.heroDisplayName(G.HEROES[h.id], h.awakened))}</div></div>` : '<div class="pad empty"><div class="pad-ring"></div></div>').join('')}</div>
+          <div class="team-power"><small>TEAM POWER</small><b>${G.fmt(power)}</b></div>
+        </section>
+        <section class="hub">
+          <button class="card-play" data-act="campaign">
+            <div class="cp-text"><small>CAMPAIGN · AREA ${ai + 1}</small><b>${A.name}</b>
+              <div class="cp-bar"><div style="width:${prog / G.STAGES_PER_AREA * 100}%"></div></div><span>${prog}/${G.STAGES_PER_AREA} stages</span></div>
+            <span class="cp-go">${G.svg('play')}</span>
+          </button>
+          <div class="hub-row">
+            <button class="card-mode m-dungeon" data-act="dungeons">${G.svg('tower')}<b>Dungeons</b><small>Gear · X-Gene · Gold</small></button>
+            <button class="card-mode m-arena" data-act="arena">${G.svg('trophy')}<b>Arena</b><small>Rating ${S.arena.rating}</small></button>
+          </div>
+          <button class="card-summon" data-act="summon"><span class="cs-orb">${G.svg('cerebro')}</span><div><b>Cerebro</b><small>Summon new mutants</small></div>
+            <span class="cs-keys">${G.ICON.keys}${S.keys}</span></button>
+        </section>
+      </div>
+      <nav class="dock">
+        <button data-act="roster">${G.svg('users')}<span>Mutants</span>${newCount ? `<i class="dot">${newCount}</i>` : ''}</button>
+        <button data-act="gear">${G.svg('shield')}<span>Gear</span></button>
+        <button data-act="shop">${G.svg('bag')}<span>Shop</span></button>
+        <button data-act="settings">${G.svg('cog')}<span>Settings</span></button>
+      </nav>`;
     },
     act(a) { G.sfx('click'); G.go(a); },
     after() {
@@ -136,7 +153,7 @@
         G.S.tutorial = false; G.save();
         modal(`<h2>Welcome to the X-Men!</h2>
           <p>Professor X needs you to assemble a team of mutants.</p>
-          <ul class="tut"><li><b>Cerebro</b>: summon new mutants with 🔑 Cerebro Keys or 📡 Signals.</li>
+          <ul class="tut"><li><b>Cerebro</b>: summon new mutants with ${G.ICON.keys} Cerebro Keys or ${G.ICON.signals} Signals.</li>
           <li><b>Campaign</b>: fight in 4 vs 4 turn-based battles. The faster mutant (SPD) acts first.</li>
           <li><b>Elements</b>: <span style="color:${G.ELEMENTS.power.color}">Power</span> › <span style="color:${G.ELEMENTS.agility.color}">Agility</span> › <span style="color:${G.ELEMENTS.psionic.color}">Psionic</span> › <span style="color:${G.ELEMENTS.power.color}">Power</span>. <span style="color:${G.ELEMENTS.cosmic.color}">Cosmic</span> and <span style="color:${G.ELEMENTS.shadow.color}">Shadow</span> are strong against each other.</li>
           <li><b>AUTO</b> lets the AI fight for you. Use x2 / x3 to speed up battles.</li>
@@ -168,16 +185,16 @@
         <div class="side-list">${G.AREAS.map((a, i) => {
           const ok = G.areaUnlocked(i); const pr = G.S.progress.campaign[a.id] ?? -1;
           return `<button class="area ${i === sel ? 'sel' : ''} ${ok ? '' : 'locked'}" data-act="${ok ? 'area' : ''}" data-i="${i}">
-            <b>${i + 1}. ${a.name}</b><small>${ok ? `${pr + 1}/${G.STAGES_PER_AREA} cleared` : '🔒 Clear the previous area'}</small></button>`;
+            <b>${i + 1}. ${a.name}</b><small>${ok ? `${pr + 1}/${G.STAGES_PER_AREA} cleared` : `${G.svg('lock')} Clear the previous area`}</small>${ok ? `<i class="abar"><i style="width:${(pr + 1) / G.STAGES_PER_AREA * 100}%"></i></i>` : ''}</button>`;
         }).join('')}</div>
         <div class="area-main" style="background-image:url(${bgUrl(A.bg)})">
           <div class="area-head"><h2>${A.name}</h2><p>${A.sub}</p></div>
           <div class="stage-path">${Array.from({ length: G.STAGES_PER_AREA }, (_, s) => {
             const ok = G.stageUnlocked(sel, s); const done = prog >= s; const boss = s === G.STAGES_PER_AREA - 1;
             return `<button class="stage ${done ? 'done' : ''} ${ok ? '' : 'locked'} ${boss ? 'boss' : ''}" data-act="${ok ? 'stage' : ''}" data-s="${s}">
-              ${boss ? `<img class="pix" src="${G.portraitURL(A.boss, sel >= 3)}">` : `<span>${s + 1}</span>`}${done ? '<i class="chk">✔</i>' : ''}</button>`;
+              ${boss ? `<img class="pix" src="${G.portraitURL(A.boss, sel >= 3)}">` : `<span>${s + 1}</span>`}${done ? `<i class="chk">${G.svg('check')}</i>` : ''}${ok ? '' : `<i class="lk">${G.svg('lock')}</i>`}</button>`;
           }).join('<span class="path-dot"></span>')}</div>
-          <div class="area-foot">Enemies: ${[...new Set(A.pool)].map((id) => `<img class="pix mini" title="${G.HEROES[id].name}" src="${G.portraitURL(id, false)}">`).join('')}
+          <div class="area-foot"><span class="muted">Enemies</span> ${[...new Set(A.pool)].map((id) => `<img class="pix mini" title="${G.HEROES[id].name}" src="${G.portraitURL(id, false, true)}">`).join('')}
             · Boss: <b>${G.HEROES[A.boss].name}</b></div>
         </div>
       </div>`;
@@ -209,17 +226,17 @@
       <div class="prep">
         <div class="prep-top">
           <div class="enemies"><div class="lbl">Enemies · ${st.waves.length} wave${st.waves.length > 1 ? 's' : ''}</div>
-            <div class="erow">${enemyIds.map((s) => `<div class="eprev ${s.boss ? 'boss' : ''}">${egem(G.HEROES[s.heroId].element)}<img class="pix" src="${G.portraitURL(s.heroId, s.awakened)}"><small>${s.boss ? 'BOSS' : 'Lv' + s.level}</small></div>`).join('')}</div>
+            <div class="erow">${enemyIds.map((s) => `<div class="eprev ${s.boss ? 'boss' : ''}">${egem(G.HEROES[s.heroId].element)}<img class="pix" src="${G.portraitURL(s.heroId, s.awakened, true)}"><small>${s.boss ? 'BOSS' : 'Lv' + s.level}</small></div>`).join('')}</div>
           </div>
           <div class="teamslots">
             ${[0, 1, 2, 3].map((i) => { const h = team[i]; return `<div class="slot ${i === 0 ? 'leader' : ''}" data-act="${h ? 'unslot' : ''}" data-i="${i}">
               ${h ? `${animCanvas(h.id, h.awakened, 2)}<div class="slot-lv">${starsHtml(h.stars, h.awakened)} Lv${h.level}</div>` : '<span class="empty">+</span>'}
-              ${i === 0 ? '<div class="crown">LEADER</div>' : ''}</div>`; }).join('')}
+              ${i === 0 ? `<div class="crown-tag">${G.svg('crown')} LEADER</div>` : ''}</div>`; }).join('')}
           </div>
           <div class="prep-go">
-            <div class="leader-skill">${leader ? `👑 Leader: <b>${G.STAT_NAMES[leader.stat]} +${leader.pct}%</b>` : '<span class="muted">No leader skill</span>'}</div>
+            <div class="leader-skill">${leader ? `${G.svg('crown', 'crown')} Leader: <b>${G.STAT_NAMES[leader.stat]} +${leader.pct}%</b>` : '<span class="muted">No leader skill</span>'}</div>
             <div class="power">Team power <b>${G.fmt(team.reduce((s, h) => s + G.heroPower(h), 0))}</b></div>
-            <button class="btn primary big" data-act="start" ${team.length ? '' : 'disabled'}>⚔ Battle</button>
+            <button class="btn primary big" data-act="start" ${team.length ? '' : 'disabled'}>${G.svg('swords')} Battle</button>
           </div>
         </div>
         <div class="sortbar"><span>Tap a mutant to add or remove it. The first slot is the leader.</span>
@@ -305,13 +322,13 @@
         <h1>${res.won ? 'VICTORY' : 'DEFEAT'}</h1>
         <div class="res-sub">${G.esc(stage.title)}</div>
         ${res.won ? `<div class="rewards">${rewardList(rewards)}</div>
-        <div class="xprow">${xpInfo.map(({ h, gained }) => `<div class="xph">${animCanvas(h.id, h.awakened, 1.5)}<small>Lv${h.level}${gained ? ' <b class="up">▲' + gained + '</b>' : ''}</small>
+        <div class="xprow">${xpInfo.map(({ h, gained }) => `<div class="xph">${animCanvas(h.id, h.awakened, 1.2)}<small>Lv${h.level}${gained ? ' <b class="up">▲' + gained + '</b>' : ''}</small>
           <div class="xpbar"><div style="width:${h.level >= G.maxLevel(h.stars) ? 100 : Math.round(h.xp / G.xpNeed(h.level) * 100)}%"></div></div>${h.level >= G.maxLevel(h.stars) ? '<small class="max">MAX</small>' : ''}</div>`).join('')}</div>`
           : `<p class="muted">Tips: level up and evolve your mutants, equip better gear, and use element advantages.</p>`}
         <div class="row">
           <button class="btn" data-act="exit">Exit</button>
-          ${stage.noRepeat ? '' : `<button class="btn" data-act="replay">↻ Replay</button>`}
-          ${next ? `<button class="btn primary" data-act="next">Next ›</button>` : ''}
+          ${stage.noRepeat ? '' : `<button class="btn" data-act="replay">${G.svg('refresh')} Replay</button>`}
+          ${next ? `<button class="btn primary" data-act="next">Next ${G.svg('play')}</button>` : ''}
         </div>
         ${stage.noRepeat ? '' : `<label class="repeat"><input type="checkbox" ${repeat ? 'checked' : ''} data-act="repeat"> Auto-repeat (uses AUTO)</label>`}
         <div class="repeat-count"></div>
@@ -338,7 +355,7 @@
   function rewardList(r) {
     const items = [];
     if (r.gold) items.push(`<div class="rw">${G.ICON.gold}<b>${G.fmt(r.gold)}</b><small>Gold</small></div>`);
-    if (r.xp) items.push(`<div class="rw">⭐<b>${G.fmt(r.xp)}</b><small>XP</small></div>`);
+    if (r.xp) items.push(`<div class="rw">${G.ICON.xp}<b>${G.fmt(r.xp)}</b><small>XP</small></div>`);
     if (r.crystals) items.push(`<div class="rw">${G.ICON.crystals}<b>${r.crystals}</b><small>${r.firstClear ? 'First clear!' : 'Crystals'}</small></div>`);
     if (r.keys) items.push(`<div class="rw">${G.ICON.keys}<b>${r.keys}</b><small>Cerebro Key</small></div>`);
     if (r.signals) items.push(`<div class="rw">${G.ICON.signals}<b>${r.signals}</b><small>Signal</small></div>`);
@@ -363,7 +380,7 @@
         const ids = G.SUMMONABLE.slice().sort((a, b) => G.HEROES[b].stars - G.HEROES[a].stars);
         body = `<div class="grid index">${ids.map((id) => {
           const d = G.HEROES[id]; const known = G.S.index[id];
-          return `<div class="hcard el-${d.element} ${known ? '' : 'unknown'}" data-act="${known ? 'info' : ''}" data-id="${id}"><img class="pix" src="${G.portraitURL(id, false)}">
+          return `<div class="hcard r${d.stars} el-${d.element} ${known ? '' : 'unknown'}" data-act="${known ? 'info' : ''}" data-id="${id}"><img class="pix" src="${G.portraitURL(id, false)}">
             <div class="hc-top">${egem(d.element)}</div><div class="hc-bot">${starsHtml(d.stars)}</div><div class="hc-label">${known ? d.name : '???'}</div></div>`;
         }).join('')}</div>`;
       }
@@ -391,7 +408,7 @@
   }
   function skillsHtml(d) {
     return `<div class="skills">${d.skills.map((s) => `<div class="skill"><div class="sk-h"><span class="sk-ico" style="--c:${G.ELEMENTS[d.element].color}">${s.passive ? 'P' : ['I', 'II', 'III'][s.idx]}</span><b>${G.esc(s.name)}</b>${s.passive ? ' <span class="muted">(Passive)</span>' : s.cd ? ` <span class="muted">(Cooldown ${s.cd})</span>` : ''}</div><div class="sk-d">${G.esc(s.desc)}</div></div>`).join('')}
-      ${d.leader ? `<div class="skill leader"><b>👑 Leader Skill</b> — ${G.STAT_NAMES[d.leader.stat]} +${d.leader.pct}% for all allies</div>` : ''}</div>`;
+      ${d.leader ? `<div class="skill leader"><b>${G.svg('crown', 'crown')} Leader Skill</b> — ${G.STAT_NAMES[d.leader.stat]} +${d.leader.pct}% for all allies</div>` : ''}</div>`;
   }
 
   // ----- Hero detail -----
@@ -426,7 +443,7 @@
             <button class="btn" data-act="evolve" ${G.canEvolve(h) ? '' : 'disabled'}>Evolve</button></div>
           <div class="upg-box"><h3>Awaken${d.awakenName ? ` → ${d.awakenName}` : ''}</h3><p>${h.awakened ? 'Already awakened.' : `Costs ${G.ICON.ess} ${cost} <span style="color:${G.ELEMENTS[d.element].color}">${G.ELEMENTS[d.element].name}</span> X-Gene (you have ${have}). +12% HP/ATK/DEF, +8 SPD, new look.`}</p>
             <button class="btn" data-act="awaken" ${G.canAwaken(h) ? '' : 'disabled'}>Awaken</button></div>
-          <div class="upg-box"><h3>Other</h3><button class="btn" data-act="lock">${h.locked ? '🔓 Unlock' : '🔒 Lock'}</button>
+          <div class="upg-box"><h3>Other</h3><button class="btn" data-act="lock">${G.svg('lock')} ${h.locked ? 'Unlock' : 'Lock'}</button>
             <button class="btn danger" data-act="release" ${h.locked ? 'disabled' : ''}>Release (+${G.fmt(releaseValue(h))} ${G.ICON.gold})</button></div></div>`;
       }
       return `${topbar(G.esc(G.heroDisplayName(d, h.awakened)))}
@@ -585,10 +602,10 @@
       <div class="summon">
         <canvas class="cerebro-canvas"></canvas>
         <div class="summon-panel">
-          <div class="scard recruit"><h3>📡 Recruit Scan</h3><p>1★ – 3★ mutants (1% chance of 4★). Great food for evolving.</p>
+          <div class="scard recruit"><h3>${G.ICON.signals} Recruit Scan</h3><p>1★ – 3★ mutants (1% chance of 4★). Great food for evolving.</p>
             <div class="row"><button class="btn" data-act="s" data-k="recruit" data-n="1" ${S.signals >= 1 ? '' : 'disabled'}>x1 · ${G.ICON.signals}1</button>
             <button class="btn" data-act="s" data-k="recruit" data-n="10" ${S.signals >= 10 ? '' : 'disabled'}>x10 · ${G.ICON.signals}10</button></div></div>
-          <div class="scard cerebro"><h3>🧠 Cerebro Scan</h3><p>3★ – 5★ mutants. 5★ rate 4.5%. Guaranteed 5★ in <b>${PITY - S.pity}</b> scans.</p>
+          <div class="scard cerebro"><h3>${G.svg('cerebro')} Cerebro Scan</h3><p>3★ – 5★ mutants. 5★ rate 4.5%. Guaranteed 5★ in <b>${PITY - S.pity}</b> scans.</p>
             <div class="row"><button class="btn primary" data-act="s" data-k="cerebro" data-n="1" ${S.keys >= 1 || S.crystals >= 100 ? '' : 'disabled'}>x1 · ${S.keys >= 1 ? G.ICON.keys + '1' : G.ICON.crystals + '100'}</button>
             <button class="btn primary" data-act="s" data-k="cerebro" data-n="10" ${S.keys >= 10 || S.crystals >= 1000 ? '' : 'disabled'}>x10 · ${S.keys >= 10 ? G.ICON.keys + '10' : G.ICON.crystals + '1000'}</button></div></div>
           <div class="rates muted">Rates — Recruit: 1★ 48% · 2★ 36% · 3★ 15% · 4★ 1% &nbsp;|&nbsp; Cerebro: 3★ 72% · 4★ 23.5% · 5★ 4.5%</div>
@@ -758,7 +775,7 @@
         <div class="area-main" style="background-image:url(${bgUrl(D.bg)})">
           <div class="area-head"><h2>${D.name}</h2><p>${D.sub} Boss: <b>${G.HEROES[D.boss].name}</b>.</p>
           ${D.id === 'genelab' ? `<div class="sorts">${G.ELEM_ORDER.map((e) => `<button class="chip ${el === e ? 'on' : ''}" data-act="el" data-k="${e}">${egem(e)} ${G.ELEMENTS[e].name}</button>`).join('')}</div>` : ''}</div>
-          <div class="floors">${Array.from({ length: D.floors }, (_, i) => { const f = i + 1; const ok = G.floorUnlocked(sel, f); return `<button class="floor ${f <= best ? 'done' : ''} ${ok ? '' : 'locked'}" data-act="${ok ? 'floor' : ''}" data-f="${f}"><b>B${f}</b>${f <= best ? '<i class="chk">✔</i>' : ok ? '' : '🔒'}</button>`; }).join('')}</div>
+          <div class="floors">${Array.from({ length: D.floors }, (_, i) => { const f = i + 1; const ok = G.floorUnlocked(sel, f); return `<button class="floor ${f <= best ? 'done' : ''} ${ok ? '' : 'locked'}" data-act="${ok ? 'floor' : ''}" data-f="${f}"><b>B${f}</b>${f <= best ? `<i class="chk">${G.svg('check')}</i>` : ok ? '' : `<i class="lk">${G.svg('lock')}</i>`}</button>`; }).join('')}</div>
         </div>
       </div>`;
     },
@@ -777,9 +794,9 @@
       if (!A.opponents) { A.opponents = G.makeArenaOpponents(); G.save(); }
       return `${topbar('Arena')}
       <div class="arena">
-        <div class="arena-head"><div>Rating <b>${A.rating}</b></div><div class="muted">${A.wins} wins · ${A.losses} losses</div><button class="btn" data-act="refresh">↻ New opponents</button></div>
+        <div class="arena-head"><div>Rating <b>${A.rating}</b></div><div class="muted">${A.wins} wins · ${A.losses} losses</div><button class="btn" data-act="refresh">${G.svg('refresh')} New opponents</button></div>
         <div class="opps">${A.opponents.map((o, i) => `<div class="opp"><div class="opp-h"><b>${G.esc(o.name)}</b><span class="muted">${['Easy', 'Normal', 'Hard'][i]}</span></div>
-          <div class="opp-team">${o.specs.map((s) => `<div class="eprev">${egem(G.HEROES[s.heroId].element)}<img class="pix" src="${G.portraitURL(s.heroId, false)}"><small>${'★'.repeat(s.stars)}</small></div>`).join('')}</div>
+          <div class="opp-team">${o.specs.map((s) => `<div class="eprev">${egem(G.HEROES[s.heroId].element)}<img class="pix" src="${G.portraitURL(s.heroId, false, true)}"><small>${'★'.repeat(s.stars)}</small></div>`).join('')}</div>
           <div class="muted small">Reward: ${G.ICON.crystals}${o.reward.crystals} · ${G.ICON.gold}${G.fmt(o.reward.gold)} · +${o.reward.rating} rating</div>
           <button class="btn primary" data-act="fight" data-i="${i}">Fight</button></div>`).join('')}</div>
       </div>`;
@@ -800,12 +817,12 @@
     { id: 'gold', name: '20,000 Gold', icon: G.ICON.gold, price: 60, give: { gold: 20000 } },
     { id: 'gold2', name: '120,000 Gold', icon: G.ICON.gold, price: 300, give: { gold: 120000 } },
     { id: 'ess', name: '20 X-Gene (random element)', icon: G.ICON.ess, price: 80, give: { essRandom: 20 } },
-    { id: 'gearbox', name: 'Gear Box (5★, Hero+)', icon: '🎁', price: 150, give: { gearBox: true } },
+    { id: 'gearbox', name: 'Gear Box (5★, Hero+)', icon: G.svg('gift'), price: 150, give: { gearBox: true } },
   ];
   SCREENS.shop = {
     html() {
       return `${topbar('Shop')}
-      <div class="shop">${SHOP.map((s) => `<div class="shopitem"><i>${s.icon}</i><b>${s.name}</b><button class="btn primary" data-act="buy" data-id="${s.id}" ${G.S.crystals >= s.price ? '' : 'disabled'}>${G.ICON.crystals} ${s.price}</button></div>`).join('')}</div>
+      <div class="shop">${SHOP.map((s) => `<div class="shopitem"><i class="shop-ic">${s.icon}</i><b>${s.name}</b><button class="btn primary" data-act="buy" data-id="${s.id}" ${G.S.crystals >= s.price ? '' : 'disabled'}>${G.ICON.crystals} ${s.price}</button></div>`).join('')}</div>
       <p class="muted center">Earn crystals by clearing stages for the first time, climbing dungeons and winning in the Arena.</p>`;
     },
     act(a, el) {

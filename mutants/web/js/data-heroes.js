@@ -1,5 +1,5 @@
 'use strict';
-// Every mutant: stats, look (procedural sprite spec), skills, passive, leader skill.
+// Every mutant: stats, skills, passive, leader skill. Costume designs are in data-looks.js.
 // Skill fields: tgt (enemy|enemies|rand|ally|allies|self), mult (x ATK), hpMult (x own max HP), defMult (x DEF),
 // hits, fx [{k, ch (%), t (turns), to}], heal, shield, cleanse, strip, atb, revive, ignoreDef, bonusIf, anim, vfx.
 (function () {
@@ -26,11 +26,6 @@
       id: 'wolverine', name: 'Wolverine', awakenName: 'Weapon X', element: 'power', role: 'attack', stars: 5,
       base: base('attack', 5, { hp: 1.08, spd: 2, crt: 25 }),
       bio: 'The best there is at what he does. Adamantium claws and a healing factor that keeps him in every fight.',
-      look: { skin: SKIN.light, hair: '#1d1a22', hairStyle: 'wild', mask: 'cowl', maskColor: '#1d2b6b', maskColor2: '#1b1b24',
-        suit: '#ffd21a', sides: '#2440c8', stripes: '#16163a', shoulders: '#2440c8', arms: '#ffd21a', gloves: '#2440c8',
-        legs: '#ffd21a', trunks: '#2440c8', boots: '#2440c8', belt: '#c8352a', xbelt: true, weapon: 'claws', extras: ['sideburns'], bulk: 1 },
-      awakeLook: { suit: '#8a5a33', sides: '#d9c49a', stripes: '#3b2614', shoulders: '#d9c49a', arms: '#8a5a33', gloves: '#3b2614', legs: '#8a5a33',
-        trunks: '#3b2614', boots: '#3b2614', maskColor: '#8a5a33', maskColor2: '#3b2614', belt: '#3b2614' },
       skills: [
         { name: 'Adamantium Slash', tgt: 'enemy', hits: 3, mult: 3.7, fx: [{ k: 'bleed', ch: 25, t: 2 }], anim: 'melee', vfx: 'claws',
           desc: 'Slashes the target 3 times. Each hit has a 25% chance to inflict Bleed for 2 turns.' },
@@ -45,9 +40,6 @@
       id: 'jean', name: 'Jean Grey', awakenName: 'Phoenix', element: 'cosmic', role: 'attack', stars: 5,
       base: base('attack', 5, { hp: 1.05, spd: 4 }),
       bio: 'An Omega-level telepath and telekinetic. When the Phoenix Force awakens, nothing can stand before her.',
-      look: { skin: SKIN.fair, hair: '#d9481e', hairStyle: 'long', suit: '#2f9e4a', sides: '#ffc93a', arms: '#2f9e4a', gloves: '#ffc93a',
-        legs: '#2f9e4a', boots: '#ffc93a', belt: '#ffc93a', emblem: '#ffc93a', emblemShape: 'bird', eyes: '#2a7a3a' },
-      awakeLook: { suit: '#d4261c', sides: '#ffcf3a', arms: '#d4261c', legs: '#d4261c', hairStyle: 'flame', hair: '#ff5a1c', aura: '#ff8a1c', eyes: '#ffcf3a', eyeGlow: true },
       skills: [
         { name: 'Telekinetic Push', tgt: 'enemy', mult: 3.8, atb: { target: -25, ch: 40 }, anim: 'cast', vfx: 'tk',
           desc: 'Crushes the target with telekinesis. 40% chance to decrease its Attack Bar by 25%.' },
@@ -62,10 +54,6 @@
       id: 'magneto', name: 'Magneto', awakenName: 'Master of Magnetism', element: 'shadow', role: 'attack', stars: 5,
       base: base('attack', 5, { hp: 1.06, def: 1.1, spd: 0 }),
       bio: 'Master of magnetism. He bends metal, machines and armies to his will for the survival of mutantkind.',
-      look: { skin: SKIN.fair, hair: '#e8e8f0', hairStyle: 'short', mask: 'helmet', maskColor: '#b8202a', maskColor2: '#7a1420',
-        suit: '#b8202a', sides: '#6a2a8a', arms: '#b8202a', gloves: '#6a2a8a', legs: '#b8202a', boots: '#6a2a8a',
-        cape: '#6a2a8a', capeIn: '#3a1450', belt: '#6a2a8a', bulk: 1 },
-      awakeLook: { suit: '#e8e8f0', sides: '#b8202a', arms: '#e8e8f0', legs: '#e8e8f0', cape: '#b8202a', capeIn: '#5a0e16', aura: '#d050ff' },
       skills: [
         { name: 'Magnetic Shards', tgt: 'enemy', hits: 2, mult: 3.6, fx: [{ k: 'defDown', ch: 30, t: 2 }], anim: 'ranged', vfx: 'shards',
           desc: 'Hurls razor shards of metal twice. Each hit has a 30% chance to decrease Defense for 2 turns.' },
@@ -80,9 +68,6 @@
       id: 'profx', name: 'Professor X', awakenName: 'Cerebro Prime', element: 'psionic', role: 'support', stars: 5,
       base: base('support', 5, { hp: 1.05, spd: 6, res: 30 }),
       bio: 'Founder of the X-Men and the most powerful telepath on Earth. His mind reaches every mutant through Cerebro.',
-      look: { skin: SKIN.fair, hair: '#f3c7a0', hairStyle: 'bald', suit: '#2b3550', sides: '#3a4870', arms: '#2b3550', gloves: SKIN.fair,
-        legs: '#2b3550', boots: '#1a1a22', belt: '#1a1a22', chair: true, eyes: '#3a6ab0', extras: ['tie'] },
-      awakeLook: { suit: '#e8d9a0', sides: '#c8a44a', arms: '#e8d9a0', aura: '#7ac8ff', eyeGlow: true, eyes: '#9ad8ff' },
       skills: [
         { name: 'Psychic Probe', tgt: 'enemy', mult: 3.4, fx: [{ k: 'silence', ch: 50, t: 1 }], anim: 'cast', vfx: 'psy',
           desc: 'Invades the target\'s mind. 50% chance to Silence it for 1 turn.' },
@@ -97,9 +82,6 @@
       id: 'storm', name: 'Storm', awakenName: 'Goddess Storm', element: 'agility', role: 'attack', stars: 5,
       base: base('attack', 5, { spd: 6, hp: 1.02 }),
       bio: 'Ororo Munroe commands the skies. Lightning, wind and hail answer her call.',
-      look: { skin: SKIN.dark, hair: '#f4f4fa', hairStyle: 'long', suit: '#1c1c28', sides: '#2c2c3c', arms: SKIN.dark, gloves: '#1c1c28', legs: '#1c1c28',
-        boots: '#1c1c28', cape: '#1c1c28', capeIn: '#e8e8f0', belt: '#ffd84a', eyes: '#f4f4ff', eyeGlow: true, extras: ['tiara'] },
-      awakeLook: { hairStyle: 'mohawk', suit: '#141414', cape: '#3a1a1a', capeIn: '#141414', aura: '#bfe6ff' },
       skills: [
         { name: 'Lightning Strike', tgt: 'enemy', hits: 2, mult: 3.7, fx: [{ k: 'spdDown', ch: 25, t: 2 }], anim: 'cast', vfx: 'lightning',
           desc: 'Calls lightning twice. Each strike has a 25% chance to Slow the target for 2 turns.' },
@@ -114,10 +96,6 @@
       id: 'apocalypse', name: 'Apocalypse', awakenName: 'En Sabah Nur', element: 'shadow', role: 'hp', stars: 5,
       base: base('hp', 5, { hp: 1.08, atk: 1.05 }),
       bio: 'The first mutant. Only the strong survive, and he intends to prove it to the entire world.',
-      look: { skin: '#9a9aa8', hair: '#1a1a2a', hairStyle: 'bald', mask: 'apoc', maskColor: '#2a3a8a', maskColor2: '#1a1a2a',
-        suit: '#2a3a8a', sides: '#1a1a2a', arms: '#2a3a8a', gloves: '#1a1a2a', legs: '#1a1a2a', boots: '#2a3a8a', belt: '#1a1a2a',
-        eyes: '#ff3030', eyeGlow: true, extras: ['lips'], bulk: 2, cape: '#1a1a2a', capeIn: '#2a3a8a' },
-      awakeLook: { suit: '#5a2a8a', boots: '#5a2a8a', maskColor: '#5a2a8a', capeIn: '#5a2a8a', aura: '#7a3aff' },
       skills: [
         { name: 'Survival of the Fittest', tgt: 'enemy', mult: 2.4, hpMult: 0.13, fx: [{ k: 'defDown', ch: 40, t: 2 }], anim: 'melee', vfx: 'smash',
           desc: 'Damage scales with his max HP. 40% chance to decrease the target\'s Defense for 2 turns.' },
@@ -134,9 +112,6 @@
       id: 'cyclops', name: 'Cyclops', awakenName: 'Field Leader', element: 'power', role: 'attack', stars: 4,
       base: base('attack', 4, { spd: 2 }),
       bio: 'Scott Summers, field leader of the X-Men. His optic blasts can level buildings.',
-      look: { skin: SKIN.fair, hair: '#5a3a20', hairStyle: 'short', mask: 'visor', maskColor: '#1e3ea8', maskColor2: '#ff2a2a',
-        suit: '#1e3ea8', straps: '#ffd21a', arms: '#1e3ea8', gloves: '#ffd21a', legs: '#1e3ea8', boots: '#ffd21a', belt: '#ffd21a', xbelt: true },
-      awakeLook: { suit: '#1a1a24', straps: '#ffd21a', arms: '#1a1a24', legs: '#1a1a24', maskColor: '#1a1a24', gloves: '#1a1a24', boots: '#1a1a24' },
       skills: [
         { name: 'Optic Blast', tgt: 'enemy', mult: 3.8, fx: [{ k: 'defDown', ch: 30, t: 2 }], anim: 'ranged', vfx: 'optic',
           desc: 'Fires a concussive beam. 30% chance to decrease the target\'s Defense for 2 turns.' },
@@ -151,9 +126,6 @@
       id: 'rogue', name: 'Rogue', awakenName: 'Ms. Marvel Rogue', element: 'agility', role: 'hp', stars: 4,
       base: base('hp', 4, { atk: 1.1, spd: 2 }),
       bio: 'One touch and your powers are hers. She can fly, punch through walls and shrug off bullets.',
-      look: { skin: SKIN.fair, hair: '#7a3a1e', hairStyle: 'longFront', extras: ['streak'], suit: '#2fa84a', sides: '#7a4a24', straps: '#ffd21a',
-        arms: '#7a4a24', gloves: '#ffd21a', legs: '#2fa84a', boots: '#ffd21a', belt: '#ffd21a', xbelt: true },
-      awakeLook: { suit: '#1a1a24', sides: '#2a5a3a', straps: '#d9d9d9', arms: '#2a5a3a', legs: '#1a1a24' },
       skills: [
         { name: 'Power Absorption', tgt: 'enemy', mult: 2.4, hpMult: 0.12, stealBuff: 1, anim: 'melee', vfx: 'absorb',
           desc: 'Damage scales with her max HP. Steals 1 beneficial effect from the target.' },
@@ -167,9 +139,6 @@
       id: 'gambit', name: 'Gambit', awakenName: 'Ragin\' Cajun', element: 'shadow', role: 'attack', stars: 4,
       base: base('attack', 4, { spd: 4, crt: 25 }),
       bio: 'Remy LeBeau charges any object with kinetic energy. A deck of cards is all he needs.',
-      look: { skin: SKIN.fair, hair: '#5a3a20', hairStyle: 'long', mask: 'hood', maskColor: '#2a1a2a', suit: '#e04a9a', sides: '#7a4a24', arms: '#7a4a24',
-        gloves: '#1a1a24', legs: '#2a2a3a', boots: '#2a2a3a', coat: '#7a4a24', belt: '#1a1a24', weapon: 'staff', eyes: '#ff2a2a', sclera: '#1a1a1a' },
-      awakeLook: { suit: '#3a3a8a', coat: '#3a2a1a', sides: '#3a2a1a', arms: '#3a2a1a', aura: '#ff4ab0' },
       skills: [
         { name: 'Kinetic Card', tgt: 'enemy', mult: 3.7, fx: [{ k: 'burn', ch: 30, t: 2 }], anim: 'ranged', vfx: 'card',
           desc: 'Throws an explosive card. 30% chance to inflict Burn for 2 turns.' },
@@ -183,9 +152,6 @@
       id: 'nightcrawler', name: 'Nightcrawler', awakenName: 'Amazing Nightcrawler', element: 'shadow', role: 'attack', stars: 4,
       base: base('attack', 4, { spd: 14, hp: 0.95 }),
       bio: 'Kurt Wagner teleports with a BAMF and a cloud of brimstone. Swashbuckler at heart.',
-      look: { skin: '#2a3f9a', hair: '#141a3a', hairStyle: 'wild', suit: '#c8202a', sides: '#1a1a24', arms: '#1a1a24', gloves: '#e8e8f0',
-        legs: '#1a1a24', boots: '#c8202a', belt: '#1a1a24', tail: '#2a3f9a', eyes: '#ffe23a', sclera: '#ffe23a', eyeGlow: true, extras: ['ears'] },
-      awakeLook: { suit: '#1a1a24', sides: '#c8202a', boots: '#1a1a24', aura: '#6a4aff' },
       skills: [
         { name: 'BAMF Strike', tgt: 'enemy', mult: 3.5, atb: { self: 15 }, anim: 'teleport', vfx: 'bamf',
           desc: 'Teleports behind the target and strikes. Gains 15% Attack Bar.' },
@@ -199,9 +165,6 @@
       id: 'psylocke', name: 'Psylocke', awakenName: 'Kwannon', element: 'psionic', role: 'attack', stars: 4,
       base: base('attack', 4, { spd: 6, crt: 30, cdmg: 60 }),
       bio: 'A telepathic ninja who focuses her mind into a blade of pure psychic energy.',
-      look: { skin: SKIN.fair, hair: '#3a1a6a', hairStyle: 'long', suit: '#3a2a9a', sides: '#2a1a6a', arms: SKIN.fair, gloves: '#3a2a9a',
-        legs: '#3a2a9a', boots: '#3a2a9a', belt: '#e02a3a', extras: ['sash'], weapon: 'psiblade', eyes: '#c050ff' },
-      awakeLook: { suit: '#1a1a2a', sides: '#e02a3a', gloves: '#1a1a2a', legs: '#1a1a2a', boots: '#1a1a2a', aura: '#ff50d0' },
       skills: [
         { name: 'Psi-Blade', tgt: 'enemy', mult: 3.9, ignoreDef: 20, anim: 'melee', vfx: 'psiblade',
           desc: 'Cuts through the mind, ignoring 20% of the target\'s Defense.' },
@@ -215,9 +178,6 @@
       id: 'emma', name: 'Emma Frost', awakenName: 'Diamond Queen', element: 'cosmic', role: 'support', stars: 4,
       base: base('support', 4, { def: 1.12 }),
       bio: 'The White Queen. A ruthless telepath who can turn her skin into living diamond.',
-      look: { skin: SKIN.fair, hair: '#fff2c8', hairStyle: 'bob', suit: '#f4f4fa', sides: '#e8e8f0', arms: SKIN.fair, gloves: '#f4f4fa', legs: '#f4f4fa',
-        boots: '#f4f4fa', cape: '#f4f4fa', capeIn: '#c8d8ff', belt: '#c8d8ff', eyes: '#3a6ab0' },
-      awakeLook: { skin: '#cfe8ff', aura: '#bfe6ff', suit: '#e8f4ff' },
       skills: [
         { name: 'Psychic Lash', tgt: 'enemy', mult: 3.3, fx: [{ k: 'atkDown', ch: 40, t: 2 }], anim: 'cast', vfx: 'psy',
           desc: '40% chance to decrease the target\'s Attack Power for 2 turns.' },
@@ -232,9 +192,6 @@
       id: 'mystique', name: 'Mystique', awakenName: 'Raven Darkholme', element: 'shadow', role: 'support', stars: 4,
       base: base('support', 4, { spd: 8 }),
       bio: 'A shapeshifter who can become anyone. You never know who you are really talking to.',
-      look: { skin: '#3d5fd6', hair: '#d42a1e', hairStyle: 'slick', suit: '#f4f4fa', sides: '#3d5fd6', arms: '#3d5fd6', gloves: '#3d5fd6',
-        legs: '#3d5fd6', boots: '#f4f4fa', belt: '#d4a42a', eyes: '#ffe23a', sclera: '#ffe23a', extras: ['skull'] },
-      awakeLook: { suit: '#3d5fd6', boots: '#3d5fd6', aura: '#ffcf3a' },
       skills: [
         { name: 'Deceptive Strike', tgt: 'enemy', mult: 3.5, fx: [{ k: 'mark', ch: 50, t: 2 }], anim: 'melee', vfx: 'kick',
           desc: '50% chance to Mark the target for 2 turns (it takes 25% more damage).' },
@@ -248,9 +205,6 @@
       id: 'sabretooth', name: 'Sabretooth', awakenName: 'Victor Creed', element: 'agility', role: 'attack', stars: 4,
       base: base('attack', 4, { hp: 1.08, crt: 20 }),
       bio: 'A feral killer with a healing factor and a long, bloody grudge against Wolverine.',
-      look: { skin: SKIN.light, hair: '#e8c060', hairStyle: 'wild', suit: '#6a4a2a', sides: '#e8d8b0', arms: '#6a4a2a', gloves: SKIN.light,
-        legs: '#4a3420', boots: '#3a2414', belt: '#3a2414', extras: ['fur', 'fangs'], weapon: 'talons', bulk: 1 },
-      awakeLook: { suit: '#2a2a2a', sides: '#e8c060', legs: '#1a1a1a' },
       skills: [
         { name: 'Savage Claws', tgt: 'enemy', hits: 2, mult: 3.6, fx: [{ k: 'bleed', ch: 40, t: 2 }], anim: 'melee', vfx: 'claws',
           desc: 'Rakes the target twice. Each hit has a 40% chance to inflict Bleed.' },
@@ -264,9 +218,6 @@
       id: 'beast', name: 'Beast', awakenName: 'Dr. McCoy', element: 'psionic', role: 'hp', stars: 4,
       base: base('hp', 4, { spd: 4 }),
       bio: 'Hank McCoy: genius scientist, acrobat and a very big blue furball.',
-      look: { skin: '#3b56c9', hair: '#2a3a9a', hairStyle: 'wild', suit: '#3b56c9', sides: '#3b56c9', arms: '#3b56c9', gloves: '#3b56c9', legs: '#2a2a3a',
-        trunks: '#1a1a24', boots: '#3b56c9', belt: '#ffd21a', eyes: '#1a1a1a', extras: ['ears', 'fangs', 'glasses'], bulk: 2 },
-      awakeLook: { legs: '#e8e8f0', suit: '#3b56c9', extras: ['ears', 'fangs', 'glasses', 'labcoat'], aura: '#5ad8ff' },
       skills: [
         { name: 'Acrobatic Kick', tgt: 'enemy', mult: 2.4, hpMult: 0.12, fx: [{ k: 'atkDown', ch: 30, t: 2 }], anim: 'melee', vfx: 'kick',
           desc: 'Damage scales with max HP. 30% chance to decrease Attack for 2 turns.' },
@@ -280,9 +231,6 @@
       id: 'juggernaut', name: 'Juggernaut', awakenName: 'Unstoppable', element: 'power', role: 'defense', stars: 4,
       base: base('defense', 4, { hp: 1.15, spd: -4 }),
       bio: 'Empowered by the Crimson Gem of Cyttorak. Once he starts moving, nothing can stop him.',
-      look: { skin: SKIN.light, hair: '#7a3a1e', hairStyle: 'bald', mask: 'jugg', maskColor: '#9a3a24', maskColor2: '#6a2414', suit: '#9a3a24',
-        sides: '#6a4a2a', arms: '#9a3a24', gloves: '#6a4a2a', legs: '#6a4a2a', boots: '#6a4a2a', belt: '#3a2414', bulk: 2 },
-      awakeLook: { maskColor: '#c8202a', suit: '#c8202a', aura: '#ff3030' },
       skills: [
         { name: 'Unstoppable Charge', tgt: 'enemy', mult: 1.4, defMult: 2.6, fx: [{ k: 'stun', ch: 25, t: 1 }], anim: 'melee', vfx: 'smash',
           desc: 'Damage scales with Defense. 25% chance to Stun for 1 turn.' },
@@ -297,9 +245,6 @@
       id: 'sinister', name: 'Mister Sinister', awakenName: 'Nathaniel Essex', element: 'shadow', role: 'support', stars: 4,
       base: base('support', 4, { atk: 1.08 }),
       bio: 'A geneticist obsessed with mutant DNA. Every X-Gene is a specimen in his collection.',
-      look: { skin: '#e8e8f0', hair: '#141414', hairStyle: 'slick', suit: '#1a1a24', sides: '#3a3a4a', arms: '#1a1a24', gloves: '#1a1a24', legs: '#1a1a24',
-        boots: '#1a1a24', cape: '#1a1a24', capeIn: '#b8202a', belt: '#b8202a', eyes: '#ff2a2a', eyeGlow: true, extras: ['diamond'] },
-      awakeLook: { capeIn: '#7a1aff', aura: '#ff2a50' },
       skills: [
         { name: 'Genetic Sample', tgt: 'enemy', mult: 3.4, lifesteal: 30, fx: [{ k: 'healBlock', ch: 35, t: 2 }], anim: 'cast', vfx: 'darkpower',
           desc: 'Drains life (30% of damage). 35% chance to block the target\'s healing for 2 turns.' },
@@ -315,9 +260,6 @@
       id: 'colossus', name: 'Colossus', awakenName: 'Organic Steel', element: 'power', role: 'defense', stars: 3,
       base: base('defense', 3, { hp: 1.08 }),
       bio: 'Piotr Rasputin turns his body into organic steel. Gentle giant, devastating punch.',
-      look: { skin: '#b8c4d8', hair: '#1a1a24', hairStyle: 'short', suit: '#c8202a', sides: '#ffd21a', arms: '#b8c4d8', gloves: '#b8c4d8', legs: '#c8202a',
-        boots: '#ffd21a', belt: '#ffd21a', xbelt: true, extras: ['metal'], bulk: 2 },
-      awakeLook: { suit: '#1a1a24', legs: '#1a1a24', sides: '#c8202a', aura: '#d8e8ff' },
       skills: [
         { name: 'Steel Fist', tgt: 'enemy', mult: 1.5, defMult: 2.5, anim: 'melee', vfx: 'smash',
           desc: 'A punch whose damage scales with Defense.' },
@@ -331,9 +273,6 @@
       id: 'iceman', name: 'Iceman', awakenName: 'Omega Iceman', element: 'psionic', role: 'attack', stars: 3,
       base: base('attack', 3, { spd: 2 }),
       bio: 'Bobby Drake covers himself in ice and freezes everything in sight.',
-      look: { skin: '#9ad8ff', hair: '#c8f0ff', hairStyle: 'spiky', suit: '#9ad8ff', sides: '#7ac0f0', arms: '#9ad8ff', gloves: '#c8f0ff', legs: '#9ad8ff',
-        boots: '#c8f0ff', belt: '#c8f0ff', eyes: '#e8ffff', sclera: '#e8ffff', extras: ['ice'] },
-      awakeLook: { skin: '#5ab8ff', suit: '#5ab8ff', arms: '#5ab8ff', legs: '#5ab8ff', aura: '#c8f0ff' },
       skills: [
         { name: 'Ice Shard', tgt: 'enemy', mult: 3.6, fx: [{ k: 'freeze', ch: 15, t: 1 }], anim: 'ranged', vfx: 'ice',
           desc: '15% chance to Freeze the target for 1 turn.' },
@@ -347,9 +286,6 @@
       id: 'kitty', name: 'Shadowcat', awakenName: 'Kate Pryde', element: 'agility', role: 'support', stars: 3,
       base: base('support', 3, { spd: 6 }),
       bio: 'Kitty Pryde phases through walls, attacks and anything else that gets in her way.',
-      look: { skin: SKIN.fair, hair: '#5a3a20', hairStyle: 'ponytail', suit: '#ffd21a', sides: '#1a1a24', arms: '#1a1a24', gloves: '#1a1a24', legs: '#1a1a24',
-        boots: '#ffd21a', belt: '#1a1a24', xbelt: true },
-      awakeLook: { suit: '#1a1a24', sides: '#ffd21a', aura: '#e8c8ff' },
       skills: [
         { name: 'Phase Strike', tgt: 'enemy', mult: 3.3, ignoreDef: 40, anim: 'melee', vfx: 'phase',
           desc: 'Strikes from inside the target, ignoring 40% of its Defense.' },
@@ -363,9 +299,6 @@
       id: 'jubilee', name: 'Jubilee', awakenName: 'Firework Queen', element: 'cosmic', role: 'attack', stars: 3,
       base: base('attack', 3, { spd: 4 }),
       bio: 'A mall rat with an attitude who fires plasma fireworks from her fingertips.',
-      look: { skin: SKIN.light, hair: '#1a1a2a', hairStyle: 'bob', suit: '#ff5aa0', sides: '#ffd21a', arms: '#ffd21a', gloves: '#ff5aa0', legs: '#3a5ad8',
-        boots: '#e8e8f0', belt: '#3a5ad8', extras: ['shades'] },
-      awakeLook: { arms: '#ff5aa0', sides: '#ff5aa0', aura: '#ffe23a' },
       skills: [
         { name: 'Fireworks', tgt: 'enemy', hits: 3, mult: 3.5, fx: [{ k: 'atkDown', ch: 15, t: 2 }], anim: 'ranged', vfx: 'fireworks',
           desc: 'Fires 3 bursts. Each has a 15% chance to decrease Attack.' },
@@ -379,10 +312,6 @@
       id: 'angel', name: 'Angel', awakenName: 'Archangel', element: 'cosmic', role: 'support', stars: 3,
       base: base('support', 3, { spd: 8 }),
       bio: 'Warren Worthington III. His wings carry him high, and his blood can heal.',
-      look: { skin: SKIN.fair, hair: '#ffd86a', hairStyle: 'short', suit: '#3a5ad8', sides: '#e8e8f0', arms: '#3a5ad8', gloves: '#e8e8f0', legs: '#3a5ad8',
-        boots: '#e8e8f0', belt: '#e8e8f0', wings: 'feather', wingColor: '#f4f4fa' },
-      awakeLook: { skin: '#3a6ad8', hair: '#141414', suit: '#1a1a3a', sides: '#9a9ab0', arms: '#1a1a3a', gloves: '#9a9ab0', legs: '#1a1a3a', boots: '#9a9ab0',
-        wings: 'metal', wingColor: '#9ab0c8', eyes: '#ffffff', sclera: '#000000' },
       skills: [
         { name: 'Wing Slash', tgt: 'enemy', mult: 3.4, anim: 'melee', vfx: 'feathers', atb: { self: 10 },
           desc: 'Dives at the target. Gains 10% Attack Bar.' },
@@ -396,9 +325,6 @@
       id: 'bishop', name: 'Bishop', awakenName: 'Lucas Bishop', element: 'psionic', role: 'hp', stars: 3,
       base: base('hp', 3, {}),
       bio: 'A time-displaced soldier who absorbs energy and throws it back twice as hard.',
-      look: { skin: SKIN.brown, hair: '#1a1a1a', hairStyle: 'ponytail', suit: '#2a2a3a', sides: '#4a5a8a', arms: '#4a5a8a', gloves: '#1a1a1a', legs: '#2a2a3a',
-        boots: '#1a1a1a', belt: '#1a1a1a', weapon: 'gun', extras: ['m-tattoo'], bulk: 1 },
-      awakeLook: { sides: '#c8a42a', arms: '#c8a42a', aura: '#ffcf3a' },
       skills: [
         { name: 'Plasma Rifle', tgt: 'enemy', mult: 2.4, hpMult: 0.1, anim: 'ranged', vfx: 'plasma',
           desc: 'A plasma shot whose damage scales with max HP.' },
@@ -412,9 +338,6 @@
       id: 'havok', name: 'Havok', awakenName: 'Alex Summers', element: 'cosmic', role: 'attack', stars: 3,
       base: base('attack', 3, {}),
       bio: 'Cyclops\' brother absorbs cosmic radiation and releases it as plasma waves.',
-      look: { skin: SKIN.fair, hair: '#d8b060', hairStyle: 'short', suit: '#1a1a24', sides: '#1a1a24', arms: '#1a1a24', gloves: '#1a1a24', legs: '#1a1a24',
-        boots: '#1a1a24', belt: '#1a1a24', emblem: '#ffd23f', emblemShape: 'rings' },
-      awakeLook: { suit: '#e8e8f0', arms: '#e8e8f0', legs: '#e8e8f0', sides: '#e8e8f0', emblem: '#ff5a1c' },
       skills: [
         { name: 'Plasma Wave', tgt: 'enemy', mult: 3.7, anim: 'ranged', vfx: 'plasma',
           desc: 'Fires a concentric wave of plasma.' },
@@ -426,9 +349,6 @@
       id: 'banshee', name: 'Banshee', awakenName: 'Sean Cassidy', element: 'agility', role: 'support', stars: 3,
       base: base('support', 3, { spd: 4 }),
       bio: 'His sonic scream can shatter steel and let him soar on sound waves.',
-      look: { skin: SKIN.fair, hair: '#e07a2a', hairStyle: 'short', suit: '#2fa84a', sides: '#ffd21a', arms: '#ffd21a', gloves: '#2fa84a', legs: '#2fa84a',
-        boots: '#2fa84a', belt: '#ffd21a', extras: ['wingsuit'] },
-      awakeLook: { suit: '#1a1a24', sides: '#2fa84a', aura: '#8affaa' },
       skills: [
         { name: 'Sonic Scream', tgt: 'enemy', mult: 3.3, fx: [{ k: 'stun', ch: 20, t: 1 }], anim: 'cast', vfx: 'sonic',
           desc: '20% chance to Stun the target for 1 turn.' },
@@ -442,9 +362,6 @@
       id: 'pyro', name: 'Pyro', awakenName: 'St. John Allerdyce', element: 'power', role: 'attack', stars: 3,
       base: base('attack', 3, {}),
       bio: 'A Brotherhood firestarter. He can\'t make flames, but give him a spark and watch it burn.',
-      look: { skin: SKIN.fair, hair: '#d8a040', hairStyle: 'spiky', suit: '#e07a1a', sides: '#ffd21a', arms: '#e07a1a', gloves: '#3a2414', legs: '#e07a1a',
-        boots: '#3a2414', belt: '#3a2414', weapon: 'flamer', extras: ['tank'] },
-      awakeLook: { suit: '#c8201a', arms: '#c8201a', legs: '#c8201a', aura: '#ff8a1c' },
       skills: [
         { name: 'Flame Jet', tgt: 'enemy', mult: 3.5, fx: [{ k: 'burn', ch: 50, t: 2 }], anim: 'ranged', vfx: 'flame',
           desc: '50% chance to inflict Burn for 2 turns.' },
@@ -458,9 +375,6 @@
       id: 'blob', name: 'Blob', awakenName: 'Fred Dukes', element: 'agility', role: 'hp', stars: 3,
       base: base('hp', 3, { hp: 1.1, spd: -6 }),
       bio: 'An immovable object. Bullets bounce off his belly and he never budges an inch.',
-      look: { skin: SKIN.light, hair: '#3a2a1a', hairStyle: 'short', suit: '#e8e8f0', sides: '#e8e8f0', arms: SKIN.light, gloves: SKIN.light, legs: '#3a5ad8',
-        boots: '#3a2a1a', belt: '#3a2a1a', bulk: 3 },
-      awakeLook: { suit: '#ffd21a', aura: '#ffe23a' },
       skills: [
         { name: 'Belly Bounce', tgt: 'enemy', mult: 2.2, hpMult: 0.11, anim: 'melee', vfx: 'smash',
           desc: 'Damage scales with max HP.' },
@@ -474,9 +388,6 @@
       id: 'avalanche', name: 'Avalanche', awakenName: 'Dominikos', element: 'agility', role: 'attack', stars: 3,
       base: base('attack', 3, {}),
       bio: 'A Brotherhood member who creates earthquakes with a touch.',
-      look: { skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', mask: 'jugg', maskColor: '#8a6a3a', maskColor2: '#5a4a2a', suit: '#8a6a3a', sides: '#5a4a2a',
-        arms: '#5a4a2a', gloves: '#5a4a2a', legs: '#5a4a2a', boots: '#3a2a1a', belt: '#3a2a1a' },
-      awakeLook: { suit: '#3a6a3a', maskColor: '#3a6a3a', aura: '#c8a060' },
       skills: [
         { name: 'Tremor', tgt: 'enemy', mult: 3.5, atb: { target: -10 }, anim: 'cast', vfx: 'quake',
           desc: 'Shakes the ground under the target, decreasing its Attack Bar by 10%.' },
@@ -490,8 +401,6 @@
       id: 'toad', name: 'Toad', element: 'agility', role: 'attack', stars: 2,
       base: base('attack', 2, { spd: 6 }),
       bio: 'A leaping Brotherhood lackey with a very long tongue.',
-      look: { skin: '#9ab04a', hair: '#3a3a1a', hairStyle: 'short', suit: '#6a7a2a', sides: '#4a5a1a', arms: '#6a7a2a', gloves: '#9ab04a', legs: '#4a5a1a',
-        boots: '#3a3a1a', belt: '#3a3a1a', eyes: '#ffe23a' },
       skills: [
         { name: 'Tongue Lash', tgt: 'enemy', mult: 3.2, fx: [{ k: 'spdDown', ch: 25, t: 2 }], anim: 'melee', vfx: 'kick',
           desc: '25% chance to Slow the target for 2 turns.' },
@@ -503,8 +412,6 @@
       id: 'acolyte', name: 'Acolyte', element: 'shadow', role: 'attack', stars: 2,
       base: base('attack', 2, {}),
       bio: 'A fanatical follower of Magneto in red armor.',
-      look: { skin: SKIN.light, hair: '#3a2a1a', hairStyle: 'short', mask: 'helmet', maskColor: '#7a1a24', maskColor2: '#4a0e14', suit: '#7a1a24', sides: '#3a3a4a',
-        arms: '#3a3a4a', gloves: '#7a1a24', legs: '#3a3a4a', boots: '#7a1a24', belt: '#3a3a4a' },
       skills: [
         { name: 'Energy Bolt', tgt: 'enemy', mult: 3.3, anim: 'ranged', vfx: 'plasma', desc: 'A blast of mutant energy.' },
         { name: 'Zealot Strike', tgt: 'enemy', cd: 3, mult: 4.2, fx: [{ k: 'atkDown', ch: 40, t: 2 }], anim: 'melee', vfx: 'kick',
@@ -515,8 +422,6 @@
       id: 'purifier', name: 'Purifier', element: 'cosmic', role: 'defense', stars: 2,
       base: base('defense', 2, {}),
       bio: 'An anti-mutant zealot in white armor.',
-      look: { skin: SKIN.fair, hair: '#e8e8f0', hairStyle: 'bald', mask: 'hood', maskColor: '#e8e8f0', suit: '#e8e8f0', sides: '#c8c8d8', arms: '#c8c8d8',
-        gloves: '#3a3a4a', legs: '#c8c8d8', boots: '#3a3a4a', belt: '#b8202a', weapon: 'gun', emblem: '#b8202a', emblemShape: 'x' },
       skills: [
         { name: 'Rifle Burst', tgt: 'enemy', hits: 2, mult: 1.4, defMult: 2.0, anim: 'ranged', vfx: 'bullets', desc: 'Two shots scaling with Defense.' },
         { name: 'Riot Shield', tgt: 'self', cd: 4, selfFx: [{ k: 'defUp', t: 2 }], fx: [{ k: 'provoke', ch: 50, t: 1, to: 'enemies' }], anim: 'cast', vfx: 'buff',
@@ -527,8 +432,6 @@
       id: 'morlock', name: 'Morlock', element: 'agility', role: 'hp', stars: 1,
       base: base('hp', 1, {}),
       bio: 'A mutant from the tunnels beneath New York.',
-      look: { skin: '#a8a070', hair: '#4a4a2a', hairStyle: 'wild', suit: '#5a4a3a', sides: '#4a3a2a', arms: '#a8a070', gloves: '#a8a070', legs: '#4a3a2a',
-        boots: '#2a2a1a', belt: '#2a2a1a', extras: ['ears'] },
       skills: [
         { name: 'Tunnel Ambush', tgt: 'enemy', mult: 2.2, hpMult: 0.1, anim: 'melee', vfx: 'kick', desc: 'Damage scales with max HP.' },
         { name: 'Patch Up', tgt: 'self', cd: 3, heal: { pct: 25, to: 'self' }, anim: 'cast', vfx: 'heal', desc: 'Recovers 25% of own HP.' },
@@ -538,8 +441,6 @@
       id: 'hellfire', name: 'Hellfire Guard', element: 'power', role: 'attack', stars: 1,
       base: base('attack', 1, {}),
       bio: 'A masked guard of the Hellfire Club.',
-      look: { skin: SKIN.light, hair: '#1a1a1a', hairStyle: 'short', mask: 'hood', maskColor: '#2a2a2a', suit: '#5a1a1a', sides: '#ffd21a', arms: '#5a1a1a',
-        gloves: '#1a1a1a', legs: '#1a1a1a', boots: '#1a1a1a', belt: '#ffd21a', weapon: 'gun' },
       skills: [
         { name: 'Pistol Shot', tgt: 'enemy', mult: 3.2, anim: 'ranged', vfx: 'bullets', desc: 'A single shot.' },
         { name: 'Grenade', tgt: 'enemies', cd: 4, mult: 1.8, anim: 'ranged', vfx: 'explosion', desc: 'Damages all enemies.' },
@@ -552,7 +453,6 @@
     {
       id: 'sentinel', name: 'Sentinel', element: 'psionic', role: 'defense', stars: 4, enemyOnly: true,
       base: base('defense', 4, { hp: 1.6, atk: 1.15, spd: -8 }),
-      look: { robot: true, suit: '#8a3ab0', sides: '#d84aa0', eyes: '#ffe23a' },
       skills: [
         { name: 'Eye Beam', tgt: 'enemy', mult: 1.8, defMult: 2.4, fx: [{ k: 'defDown', ch: 30, t: 2 }], anim: 'ranged', vfx: 'optic', desc: 'A focused beam.' },
         { name: 'Mutant Capture', tgt: 'enemy', cd: 4, mult: 1.6, defMult: 2.6, fx: [{ k: 'stun', ch: 60, t: 1 }], anim: 'ranged', vfx: 'net', desc: '60% chance to Stun.' },
@@ -562,7 +462,6 @@
     {
       id: 'drone', name: 'Sentinel Drone', element: 'psionic', role: 'attack', stars: 2, enemyOnly: true,
       base: base('attack', 2, { spd: 4 }),
-      look: { robot: true, small: true, suit: '#6a6a8a', sides: '#d84aa0', eyes: '#ff3030' },
       skills: [
         { name: 'Laser', tgt: 'enemy', mult: 3.3, anim: 'ranged', vfx: 'laser', desc: 'A laser shot.' },
         { name: 'Overload', tgt: 'enemy', cd: 3, mult: 4.0, anim: 'ranged', vfx: 'explosion', desc: 'A big blast.' },

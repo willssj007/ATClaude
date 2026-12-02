@@ -120,6 +120,20 @@
       return units[0];
     }
 
+    // Upcoming turns (simulated on copies, no side effects)
+    predictOrder(n) {
+      const us = this.all().filter((u) => u.alive).map((u) => ({ u, atb: u.atb, spd: u.stat('spd') }));
+      const res = [];
+      let guard = 0;
+      while (res.length < n && guard++ < 400 && us.length) {
+        const ready = us.filter((x) => x.atb >= 100);
+        if (ready.length) { ready.sort((a, b) => b.atb - a.atb || b.spd - a.spd); res.push(ready[0].u); ready[0].atb = 0; continue; }
+        let m = Infinity; for (const x of us) m = Math.min(m, (100 - x.atb) / (x.spd * 0.07));
+        const t = Math.max(1, Math.ceil(m)); for (const x of us) x.atb += x.spd * 0.07 * t;
+      }
+      return res;
+    }
+
     // Start of a unit's turn: dots, regen, cc skip. Returns {events, skip}
     beginTurn(u) {
       const ev = [];

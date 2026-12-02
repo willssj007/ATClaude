@@ -22,13 +22,13 @@ Pour essayer dans un navigateur : servir le dossier `web/` (par exemple `python3
 - **Donjons** : Danger Room (équipement), X-Gene Lab (essences), Hellfire Vault (or et XP), 10 étages chacun.
 - **Arène** contre des équipes générées, **boutique** en cristaux, sauvegarde exportable.
 
-Les sprites pixel-art, les décors, les effets visuels et les sons sont générés par le code (aucune image ni aucun son externe).
+Les sprites pixel-art façon arcade 16 bits (squelette articulé, membres ombrés en volume, poses de garde, d'attaque, de pouvoir et de recul), les décors, les effets visuels et les sons sont générés par le code, sans image ni son externe. Les tenues des mutants sont des designs originaux (`js/data-looks.js`). Polices : Rajdhani et Inter (licence SIL OFL, dans `web/fonts/`).
 
 ## Organisation
 
 - `web/` : le jeu (HTML/CSS/JS sans dépendance).
   - `js/data-heroes.js` : les mutants (stats, apparence, compétences).
-  - `js/sprites.js` : le générateur de sprites pixel-art.
+  - `js/sprites.js` : le générateur de sprites pixel-art ; `js/data-looks.js` : les tenues ; `js/icons.js` : les icônes vectorielles de l'interface.
   - `js/battle.js` : le moteur de combat (logique seule) ; `js/battleview.js` : l'affichage, les animations et le mode auto.
   - `js/gear.js`, `js/stages.js`, `js/state.js` : équipement, niveaux et sauvegarde ; `js/ui.js` : les écrans.
 - `android/` : l'appli Android, une WebView plein écran en paysage qui charge `web/` (copié dans les assets au moment du build).
