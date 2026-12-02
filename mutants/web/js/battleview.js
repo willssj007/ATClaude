@@ -137,7 +137,7 @@
           else p = ALLY_POS[slot] || ALLY_POS[0];
         }
         const x = side === 0 ? p.x : LW - p.x;
-        const s = u.boss ? 1.9 : 1.28;
+        const s = u.boss ? 1.45 : 0.98;
         this.views.set(u, { u, hx: x, hy: p.y, x: side ? x + 120 : x - 120, y: p.y, s, face: side === 0 ? 1 : -1, alpha: side ? 0 : 1, flash: 0, flashC: '#fff',
           pose: null, poseUntil: 0, hp: u.hp, lag: u.hp, dead: !u.alive, deadT: 0, fx: [], phase: Math.random() * 1000, faceFlip: 1, glow: 0, glowC: '#fff' });
         if (side) { const v = this.views.get(u); this.tween(v, { x, alpha: 1 }, 450, 'out'); }

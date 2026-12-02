@@ -4,8 +4,8 @@
 // the torso is a V-shaped shaded polygon, then everything gets a dark colored outline.
 // Costumes are original designs from data-looks.js. Frames: idle0, idle1, attack, cast, hit.
 (function () {
-  const W = 108, H = 82, OX = 48, OY = 78; // output canvas size and feet anchor
-  const Z = 0.7; // design units -> output pixels (chunky pixels, like hand-made 16-bit sprites)
+  const Z = 0.95; // design units -> output pixels
+  const OX = 66, OY = 104, W = 136, H = 108; // output canvas size and feet anchor
   const LIGHT = [-0.62, -0.78];
   const FEM = new Set(['jean', 'storm', 'rogue', 'psylocke', 'emma', 'mystique', 'kitty', 'jubilee']);
 
@@ -62,8 +62,10 @@
   }
 
   class Buf {
-    constructor() { this.p = new Array(W * H).fill(null); }
-    put(x, y, c) { x += OX; y += OY; if (c && x >= 0 && y >= 0 && x < W && y < H) this.p[y * W + x] = c; }
+    constructor() { this.p = new Array(W * H).fill(null); this.g = new Int16Array(W * H).fill(-1); this.gid = 0; this.groups = {}; }
+    // body-part groups: where a part overlaps one drawn earlier, the outline pass draws an inner contour
+    grp(name) { if (!(name in this.groups)) this.groups[name] = Object.keys(this.groups).length; this.gid = this.groups[name]; }
+    put(x, y, c) { x += OX; y += OY; if (c && x >= 0 && y >= 0 && x < W && y < H) { this.p[y * W + x] = c; this.g[y * W + x] = this.gid; } }
     set(x, y, c) { this.put(Math.round(x * Z), Math.round(y * Z), c); }
     rawGet(x, y) { return x >= 0 && y >= 0 && x < W && y < H ? this.p[y * W + x] : null; }
     // tapered capsule with volume shading (inputs in design units)
@@ -147,6 +149,7 @@
     const R = { ua: [6.2 * lw, 5.0 * lw], fa: [5.6 * lw, 4.6 * lw], th: [8.2 * lw, 6.0 * lw], sh: [6.0 * lw, 4.6 * lw], hand: (fem ? 4.6 : 6.2) * (1 + bulk * 0.12), foot: 4.6 * lw };
 
     // ===== behind everything =====
+    b.grp('back-fx');
     if (L.wings) {
       const wc = L.wingColor || '#f4f4fa', s = J.sb;
       const tip1 = add(s, [-30, -26]), tip2 = add(s, [-36, -4]), tip3 = add(s, [-24, 14]);
@@ -178,10 +181,11 @@
 
     // ===== back limbs (darker) =====
     const backArm = () => {
+      b.grp('back-arm');
       b.cap(J.sb, J.eb, R.ua[0], R.ua[1], sleeve, -0.45);
       b.ball(J.sb[0], J.sb[1] + 1, R.ua[0] * 1.15, R.ua[0], sleeve, -0.5);
       b.cap(J.eb, J.hb, R.fa[0], R.fa[1], L.gauntlet ? glove : sleeve, -0.45);
-      b.ball(J.hb[0], J.hb[1], R.hand, R.hand, glove, -0.45);
+      drawHand(b, J.eb, J.hb, R.hand, glove, pose === 'cast', -0.45);
     };
     const leg = (p, k, a, t, bias) => {
       if (L.chair) {
@@ -199,10 +203,13 @@
       if (L.armor || L.kneePads) b.ball(k[0] + 1, k[1], R.sh[0] + 0.6, R.sh[0], L.accent || tone(legC, 1), bias);
     };
     backArm();
+    b.grp('chair');
     if (L.chair) drawChair(b, J);
+    b.grp('back-leg');
     leg(J.pb, J.kb, J.ab, J.tb, -0.45);
 
     // ===== torso =====
+    b.grp('torso');
     const sf = J.sf, sb = J.sb, pf = J.pf, pb = J.pb;
     const waistF = lerp(sf, pf, 0.72), waistB = lerp(sb, pb, 0.72);
     const taper = fem ? 4 : 5 - bulk * 1.5;
@@ -255,22 +262,46 @@
     if (ex.includes('wingsuit')) b.poly([sf, J.ef, add(waistF, [1, 0])], tone(L.accent || suit, -1));
 
     // front leg
+    b.grp('front-leg');
     leg(J.pf, J.kf, J.af, J.tf, 0);
 
     // ===== head =====
+    b.grp('head');
     drawHead(b, L, J, pose, fem, ex, hair);
 
     // ===== front arm =====
+    b.grp('front-upper-arm');
     b.cap(J.sf, J.ef, R.ua[0], R.ua[1], sleeve, 0.05);
     const bic = lerp(J.sf, J.ef, 0.55); b.ball(bic[0], bic[1], R.ua[0] * 1.02, R.ua[0] * 0.92, sleeve, 0.05);
     b.ball(J.sf[0], J.sf[1] + 1, R.ua[0] * 1.3, R.ua[0] * 1.12, sleeve, 0.1);
     if (L.shoulderPads) b.ball(J.sf[0], J.sf[1] - 0.5, R.ua[0] + 0.6, R.ua[0] - 0.8, L.shoulderPads, 0.1);
+    b.grp('front-forearm');
     b.cap(J.ef, J.hf, R.fa[0], R.fa[1], L.bareArms && L.gloves && L.gloves !== skin ? L.gloves : sleeve, 0.05);
     const gl = lerp(J.ef, J.hf, 0.55);
     if (L.gloves && !L.bareArms) b.cap(gl, J.hf, R.fa[0] * 1.08, R.fa[1] * 1.1, glove, 0.05);
-    b.ball(J.hf[0], J.hf[1], R.hand, R.hand * 0.92, glove, 0.1);
-    b.ball(J.hf[0] + 1.5, J.hf[1] - 1, R.hand * 0.55, R.hand * 0.45, glove, 0.6);
+    b.grp('front-hand');
+    drawHand(b, J.ef, J.hf, R.hand, glove, pose === 'cast', 0.1);
+    b.grp('weapon');
     drawWeapon(b, L, J, pose);
+  }
+
+  // fist (with knuckle line) or open hand with splayed fingers for power poses
+  function drawHand(b, e, hnd, r, c, open, bias) {
+    let dx = hnd[0] - e[0], dy = hnd[1] - e[1]; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+    const px = -dy, py = dx;
+    if (open) {
+      b.ball(hnd[0], hnd[1], r * 0.85, r * 0.8, c, bias);
+      for (let k = -1.5; k <= 1.5; k++) {
+        const base = [hnd[0] + dx * r * 0.5 + px * k * r * 0.38, hnd[1] + dy * r * 0.5 + py * k * r * 0.38];
+        b.cap(base, [base[0] + dx * r * 0.95 + px * k * 0.6, base[1] + dy * r * 0.95 + py * k * 0.6], r * 0.24, r * 0.2, c, bias + 0.1);
+      }
+      b.cap([hnd[0] - px * r * 0.7, hnd[1] - py * r * 0.7], [hnd[0] - px * r * 0.9 + dx * r * 0.7, hnd[1] - py * r * 0.9 + dy * r * 0.7], r * 0.26, r * 0.22, c, bias);
+      return;
+    }
+    b.ball(hnd[0], hnd[1], r, r * 0.92, c, bias);
+    b.ball(hnd[0] - dx * r * 0.25 - px * r * 0.25, hnd[1] - dy * r * 0.25 - py * r * 0.25, r * 0.5, r * 0.42, c, bias + 0.55);
+    const k0 = [hnd[0] + dx * r * 0.45 - px * r * 0.7, hnd[1] + dy * r * 0.45 - py * r * 0.7], k1 = [hnd[0] + dx * r * 0.45 + px * r * 0.7, hnd[1] + dy * r * 0.45 + py * r * 0.7];
+    b.line(k0, k1, tone(c, -2));
   }
 
   function drawChair(b, J) {
@@ -299,11 +330,16 @@
     const drawEyes = () => {
       if (closed) { b.line(add(eye, [-1, 1]), add(eye, [2, 1]), '#1a1020'); return; }
       if (L.sclera) { b.line(eye, add(eye, [2, 0]), L.sclera, 2); if (L.eyeGlow) b.set(eye[0] + 2, eye[1], '#ffffff'); return; }
-      b.set(eye[0], eye[1], '#f4f4f4'); b.set(eye[0] + 1, eye[1], L.eyes || '#2a2a3a'); b.set(eye[0] + 1, eye[1] + 1, tone(L.eyes || '#2a2a3a', -1));
-      b.set(eye[0] + 2, eye[1], '#f4f4f4');
-      if (L.eyeGlow) b.set(eye[0] + 1, eye[1], G.shade(L.eyes || '#fff', 0.5));
-      b.line(add(eye, [-1, -2]), add(eye, [2, -2]), tone(hair, -1)); // brow
-      if (fem) b.set(eye[0] + 3, eye[1] - 1, '#1a1020');
+      const ec = L.eyes || '#2a2a3a';
+      b.line(add(eye, [-1, -1]), add(eye, [2.5, -1]), '#1a1020');            // upper lid
+      b.set(eye[0] - 1, eye[1], '#f4f4f4'); b.set(eye[0], eye[1], '#f4f4f4');
+      b.set(eye[0] + 1, eye[1], ec); b.set(eye[0] + 1, eye[1] + 1, tone(ec, -1)); b.set(eye[0] + 2, eye[1], tone(ec, -1));
+      b.set(eye[0] + 1, eye[1] - 0.2, L.eyeGlow ? G.shade(ec, 0.6) : tone(ec, 2));
+      b.line(add(eye, [-2, -3]), add(eye, [2.5, fem ? -3.4 : -2.4]), tone(hair, -2), fem ? 1 : 2); // brow
+      if (fem) { b.set(eye[0] + 3, eye[1] - 1, '#1a1020'); b.set(eye[0] - 2, eye[1] - 1, '#1a1020'); }
+      b.line(add(h, [7, 0.5]), add(h, [6.2, 2.6]), tone(skin, -2));            // nose shadow
+      b.line(add(h, [-1, 7.2]), add(h, [4, 8.2]), tone(skin, -2));             // jaw shadow
+      b.set(h[0] + 1, h[1] + 3, tone(skin, 1)); b.set(h[0] + 2, h[1] + 3, tone(skin, 1)); // cheek light
     };
     const mouth = () => {
       b.line(add(h, [3, 4.5]), add(h, [5, 4.5]), tone(skin, -2));
@@ -317,8 +353,8 @@
     if (!helmet && L.mask !== 'hood' && hs && hs !== 'bald') {
       if (hs === 'mohawk') b.poly([add(h, [-4, -5]), add(h, [-2, -12]), add(h, [4, -10]), add(h, [3, -5])], hair, spanShade());
       else {
-        b.ball(h[0] - 0.8, h[1] - 3.2, hr + 1.3, vr - 2, hair, 0.1);
-        b.poly([add(h, [-7, -3]), add(h, [-2, -4]), add(h, [-1, 3]), add(h, [-6, 4])], tone(hair, -1)); // back of head
+        b.ball(h[0] - 0.8, h[1] - 4.6, hr + 1.2, vr - 3.6, hair, 0.1);
+        b.poly([add(h, [-8, -3]), add(h, [-3, -4]), add(h, [-2.5, 3]), add(h, [-7, 4])], tone(hair, -1)); // back of head
         b.poly([add(h, [1, -6]), add(h, [7.5, -4]), add(h, [6, -1]), add(h, [3, -2])], hair, () => 0); // fringe
         if (hs === 'spiky' || hs === 'wild') {
           const n = hs === 'wild' ? 5 : 4;
@@ -330,7 +366,8 @@
         if (hs === 'longFront') b.poly([add(h, [1, -6]), add(h, [8, -3]), add(h, [7, 2]), add(h, [4, -2])], hair);
         if (hs === 'bob') b.poly([add(h, [-7, -3]), add(h, [-2, -3]), add(h, [-1, 6]), add(h, [-7, 6])], tone(hair, -1));
         if (hs === 'slick') b.poly([add(h, [-7, -3]), add(h, [-2, -3]), add(h, [-2, 5]), add(h, [-6, 5])], tone(hair, -1));
-        b.line(add(h, [-4, -8]), add(h, [3, -8]), tone(hair, 2));
+        b.line(add(h, [-4, -8.5]), add(h, [3, -9]), tone(hair, 2));
+        for (let k = 0; k < 3; k++) b.line(add(h, [-5 + k * 3, -6]), add(h, [-6 + k * 3, -2]), tone(hair, -2));
       }
     }
     if (ex.includes('streak')) b.poly([add(h, [2, -7]), add(h, [5, -6]), add(h, [5, -1]), add(h, [3, -3])], '#f6f6fc');
@@ -436,12 +473,29 @@
   }
 
   function outline(b) {
-    const out = new Array(W * H).fill(null);
+    const out = b.p.slice();
+    const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1);
+    // inner contours: a pixel of a front part touching a part drawn behind it gets darkened
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const c = b.rawGet(x, y);
-      if (c) { out[y * W + x] = c; continue; }
-      const n = b.rawGet(x - 1, y) || b.rawGet(x + 1, y) || b.rawGet(x, y - 1) || b.rawGet(x, y + 1);
-      if (n) out[y * W + x] = G.mix(G.shade(n, -0.72), '#140c3c', 0.55);
+      const i = y * W + x, c = b.p[i];
+      if (!c) continue;
+      const g = b.g[i];
+      let edge = false;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = at(x + dx, y + dy);
+        if (j >= 0 && b.p[j] && b.g[j] >= 0 && b.g[j] < g) { edge = true; break; }
+      }
+      if (edge) out[i] = G.mix(G.shade(c, -0.5), '#1a1048', 0.35);
+    }
+    // outer outline: softer on the lit (top / left) side
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (b.p[i]) continue;
+      const r = b.rawGet(x + 1, y), d = b.rawGet(x, y + 1), l = b.rawGet(x - 1, y), u = b.rawGet(x, y - 1);
+      const n = r || d || l || u;
+      if (!n) continue;
+      const litSide = (r || d) && !(l || u);
+      out[i] = litSide ? G.mix(G.shade(n, -0.5), '#20164a', 0.45) : G.mix(G.shade(n, -0.74), '#140c3c', 0.55);
     }
     b.p = out;
     return b;
@@ -464,7 +518,8 @@
 
   const cache = new Map();
   // sprite geometry for the battle view: anchor at the feet, reference points in sprite pixels
-  G.SPRITE = { W, H, AX: OX, AY: OY, crop: [OX - 34, OY - 72, 70, 74], center: [OX + 3, OY - 36], head: [OX + 6, OY - 60], hand: [OX + 20, OY - 47], top: [OX + 3, OY - 70] };
+  const dz = (x, y) => [OX + Math.round(x * Z), OY + Math.round(y * Z)];
+  G.SPRITE = { W, H, AX: OX, AY: OY, crop: [...dz(-49, -104), Math.round(100 * Z), Math.round(106 * Z)], center: dz(4, -50), head: dz(8, -86), hand: dz(29, -67), top: dz(4, -100) };
   const lookCache = new Map();
   G.lookFor = (id, awakened) => {
     const key = id + (awakened ? '+' : '');
@@ -497,8 +552,8 @@
         const c = document.createElement('canvas');
         const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
         const robot = G.lookFor(heroId, awakened).robot;
-        if (crop) { c.width = c.height = 120; const L = G.lookFor(heroId, awakened); const s = robot ? (L.small ? 30 : 40) : 24; ctx.drawImage(src, OX - s / 2 + 3, robot ? (L.small ? OY - 48 : OY - 74) : OY - 72, s, s, 0, 0, 120, 120); }
-        else { c.width = 180; c.height = 180; ctx.drawImage(src, OX - 36, OY - 74, 72, 76, 0, 0, 180, 190); }
+        if (crop) { c.width = c.height = 120; const L = G.lookFor(heroId, awakened); const s = Math.round((robot ? (L.small ? 42 : 58) : 34) * Z); const cy = robot ? (L.small ? -68 : -108) : -103; ctx.drawImage(src, OX + Math.round(5 * Z) - s / 2, OY + Math.round(cy * Z), s, s, 0, 0, 120, 120); }
+        else { c.width = 180; c.height = 180; const [sx, sy, sw, sh] = G.SPRITE.crop; ctx.drawImage(src, sx, sy, sw, sh, 0, 0, 180, Math.round(180 * sh / sw)); }
         urls.set(k, c.toDataURL());
       }
       return urls.get(k);
