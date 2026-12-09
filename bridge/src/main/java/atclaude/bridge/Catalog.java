@@ -1154,6 +1154,33 @@ final class Catalog {
             return preconCache;
         }
         final JsonArray precons = new JsonArray();
+        for (final JsonElement e : preconListing()) {
+            final JsonObject o = e.getAsJsonObject().deepCopy();
+            if (o.has("commandersEn")) {
+                // Les noms français relus maintenant (les textes français des cartes récentes arrivent après coup).
+                final JsonArray commanders = new JsonArray();
+                for (final JsonElement n : o.getAsJsonArray("commandersEn")) {
+                    commanders.add(translated(n.getAsString()));
+                }
+                o.remove("commandersEn");
+                o.add("commanders", commanders);
+            }
+            precons.add(o);
+        }
+        preconCache = precons;
+        return precons;
+    }
+
+    /**
+     * Les préconstruits pour la liste des decks (couleurs, commandants en anglais, image) : livrés avec l'appli ou gardés
+     * sur l'appareil avec l'analyse des préconstruits (voir {@link Precons}), sinon calculés (chaque deck est lu).
+     */
+    static JsonArray preconListing() {
+        final JsonArray kept = Precons.listing();
+        if (kept != null) {
+            return kept;
+        }
+        final JsonArray precons = new JsonArray();
         for (final DeckProxy proxy : DeckProxy.getAllCommanderPreconDecks()) {
             final JsonObject o = new JsonObject();
             o.addProperty("key", "precon:" + proxy.getName());
@@ -1165,9 +1192,9 @@ final class Catalog {
                 if (d != null && d.has(DeckSection.Commander) && d.get(DeckSection.Commander).countAll() > 0) {
                     final JsonArray commanders = new JsonArray();
                     for (final Map.Entry<PaperCard, Integer> e : d.get(DeckSection.Commander)) {
-                        commanders.add(translated(e.getKey().getName()));
+                        commanders.add(e.getKey().getName());
                     }
-                    o.add("commanders", commanders);
+                    o.add("commandersEn", commanders);
                     addDeckImage(o, d.get(DeckSection.Commander).toFlatList().get(0));
                 }
             } catch (final RuntimeException e) {
@@ -1175,7 +1202,7 @@ final class Catalog {
             }
             precons.add(o);
         }
-        preconCache = precons;
+        Precons.saveListing(precons);
         return precons;
     }
 
@@ -1187,6 +1214,8 @@ final class Catalog {
      * démarre ainsi tout de suite ; la réserve se reconstitue un peu après, pendant que l'on joue.
      */
     private static final int RANDOM_POOL = 4;
+    /** Une partie est-elle en cours (réglé par le pont) ? La réserve de decks attend alors la fin. */
+    volatile java.util.function.BooleanSupplier inMatch = () -> false;
     private final java.util.concurrent.ConcurrentLinkedQueue<Deck> randomPool = new java.util.concurrent.ConcurrentLinkedQueue<>();
     private final java.util.concurrent.atomic.AtomicBoolean refilling = new java.util.concurrent.atomic.AtomicBoolean();
     private final java.util.concurrent.ScheduledExecutorService deckMaker = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
@@ -1220,6 +1249,11 @@ final class Catalog {
         deckMaker.schedule(() -> {
             try {
                 while (randomPool.size() < target && ForgeRuntime.isReady()) {
+                    if (inMatch.getAsBoolean()) {
+                        // Pendant une partie, le processeur va à l'IA et à l'affichage : la réserve attend la fin.
+                        deckMaker.schedule(() -> refillRandomPool(0, target), 20, java.util.concurrent.TimeUnit.SECONDS);
+                        return;
+                    }
                     randomPool.add(DeckgenUtil.generateCommanderDeck(true, GameType.Commander));
                 }
             } catch (final RuntimeException e) {
@@ -1810,8 +1844,63 @@ final class Catalog {
         if (s == null) {
             return "";
         }
+        // Texte tout en ASCII (la plupart des noms et textes anglais) : ni accent ni apostrophe typographique à traiter.
+        boolean ascii = true;
+        for (int i = 0, n = s.length(); i < n; i++) {
+            if (s.charAt(i) >= 0x80) {
+                ascii = false;
+                break;
+            }
+        }
+        if (ascii) {
+            return s.toLowerCase(Locale.ROOT).trim();
+        }
+        // Lettres latines (é, ç, œ, ł…) et apostrophe typographique : chaque caractère par une table faite une fois.
+        boolean latin = true;
+        for (int i = 0, n = s.length(); i < n; i++) {
+            final char c = s.charAt(i);
+            if (c >= LATIN.length && c != '’') {
+                latin = false;
+                break;
+            }
+        }
+        if (latin) {
+            final StringBuilder sb = new StringBuilder(s.length());
+            for (int i = 0, n = s.length(); i < n; i++) {
+                final char c = s.charAt(i);
+                sb.append(c == '’' ? "'" : LATIN[c]);
+            }
+            return sb.toString().trim();
+        }
+        // Sinon : lettres décomposées, accents (marques combinantes, \p{M}) retirés un à un, sans expression régulière.
         final String decomposed = Normalizer.normalize(s, Normalizer.Form.NFD);
-        return decomposed.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT).replace('’', '\'').trim();
+        final StringBuilder sb = new StringBuilder(decomposed.length());
+        for (int i = 0, n = decomposed.length(); i < n; ) {
+            final int cp = decomposed.codePointAt(i);
+            final int type = Character.getType(cp);
+            if (type != Character.NON_SPACING_MARK && type != Character.COMBINING_SPACING_MARK && type != Character.ENCLOSING_MARK) {
+                sb.appendCodePoint(cp);
+            }
+            i += Character.charCount(cp);
+        }
+        return sb.toString().toLowerCase(Locale.ROOT).replace('’', '\'').trim();
+    }
+
+    /** Chaque caractère latin (jusqu'à U+017F) tel que {@link #normalize} l'écrit : sans accent, en minuscule. */
+    private static final String[] LATIN = new String[0x180];
+
+    static {
+        for (char c = 0; c < LATIN.length; c++) {
+            final String decomposed = Normalizer.normalize(String.valueOf(c), Normalizer.Form.NFD);
+            final StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < decomposed.length(); i++) {
+                final int type = Character.getType(decomposed.charAt(i));
+                if (type != Character.NON_SPACING_MARK && type != Character.COMBINING_SPACING_MARK && type != Character.ENCLOSING_MARK) {
+                    sb.append(decomposed.charAt(i));
+                }
+            }
+            LATIN[c] = sb.toString().toLowerCase(Locale.ROOT);
+        }
     }
 
     /** Un tableau de textes de la requête (vide s'il manque). */

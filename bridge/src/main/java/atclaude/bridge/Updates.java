@@ -269,6 +269,35 @@ final class Updates {
                 .redirectErrorStream(true).start();
     }
 
+    /**
+     * Windows : relance l'appli (nouvelles cartes de Forge préparées, qui ne servent qu'au démarrage). Un petit script
+     * attend, ferme l'appli puis rouvre ArcaneTable.exe.
+     */
+    public static void restartWindows() {
+        final String appPath = System.getProperty("jpackage.app-path");
+        if (appPath == null) {
+            return;
+        }
+        try {
+            final Path install = java.nio.file.Paths.get(appPath).toAbsolutePath().getParent().getParent();
+            final Path script = Files.createTempFile("arcane-relance", ".ps1");
+            final String ps = String.join("\r\n",
+                    "$ErrorActionPreference = 'SilentlyContinue'",
+                    "Start-Sleep -Seconds 1",
+                    "Get-Process ArcaneTable | Stop-Process -Force",
+                    "Get-Process ArcaneTableMoteur | Stop-Process -Force",
+                    "Start-Sleep -Seconds 1",
+                    "Start-Process -FilePath '" + psQuote(install.resolve("ArcaneTable.exe")) + "' -WorkingDirectory '" + psQuote(install) + "'",
+                    "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path",
+                    "");
+            Files.write(script, ps.getBytes(StandardCharsets.UTF_8));
+            new ProcessBuilder("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script.toString())
+                    .redirectErrorStream(true).start();
+        } catch (final IOException e) {
+            System.err.println("Relance impossible : " + e.getMessage());
+        }
+    }
+
     private static String psQuote(final Path p) {
         return p.toString().replace("'", "''");
     }

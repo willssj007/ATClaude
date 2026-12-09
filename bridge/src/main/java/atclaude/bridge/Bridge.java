@@ -61,6 +61,27 @@ public final class Bridge {
         return ios;
     }
 
+    /** Relance de l'appli (Android, Windows) pour que des nouvelles cartes déjà préparées servent : null si impossible. */
+    private static volatile Runnable restarter;
+
+    public static void setRestarter(final Runnable r) {
+        restarter = r;
+    }
+
+    static boolean canRestart() {
+        return restarter != null;
+    }
+
+    /** Aucune partie en cours (l'appli peut être relancée sans rien perdre). */
+    public boolean isIdle() {
+        return session == null;
+    }
+
+    /** Des nouvelles cartes préparées attendent le prochain lancement, et l'appli peut se relancer maintenant sans rien perdre. */
+    public boolean shouldRestartForData() {
+        return restarter != null && session == null && ForgeRuntime.isReady() && DataUpdates.pendingReady();
+    }
+
     private final Transport transport;
     private final ExecutorService edt;
     private volatile Thread edtThread;
@@ -79,6 +100,11 @@ public final class Bridge {
     public Bridge(final Transport transport) {
         Perf.step("Pont créé");
         this.transport = transport;
+        catalog.inMatch = () -> session != null;
+        // Windows (appli installée) : elle sait se relancer (Android le règle lui-même, voir setRestarter).
+        if (restarter == null && "windows".equals(Updates.platform(false))) {
+            restarter = Updates::restartWindows;
+        }
         this.edt = Executors.newSingleThreadExecutor(r -> {
             final Thread t = new Thread(r, "atclaude-edt");
             t.setDaemon(true);
@@ -310,6 +336,9 @@ public final class Bridge {
                 () -> catalog.search(new JsonObject()),
                 catalog::listDecks,
                 Career::boosterSets,
+                // Types de créature en français (toute la base parcourue une fois) : prêt avant la première partie, plutôt
+                // qu'à la première carte affichée, sur le fil qui prépare l'écran de jeu.
+                French::creatureTypesFr,
                 () -> catalog.refillRandomPool(0, 1)), 0);
         // L'analyse des préconstruits (plus d'une minute sur iPhone, longue aussi sur les téléphones Android modestes) a
         // son propre fil : le profil, les decks et les statistiques du menu n'attendent plus derrière elle.
@@ -664,6 +693,27 @@ public final class Bridge {
                 return Career.boosterSets();
             case "puzzles":
                 return Puzzles.list();
+            case "restartApp": {
+                final Runnable r = restarter;
+                if (r == null) {
+                    throw new IllegalStateException("L'appli ne peut pas se relancer seule ici : ferme-la puis rouvre-la.");
+                }
+                if (session != null) {
+                    throw new IllegalStateException("Termine d'abord la partie en cours.");
+                }
+                // La réponse part d'abord ; la relance suit.
+                final Thread t = new Thread(() -> {
+                    try {
+                        Thread.sleep(250);
+                    } catch (final InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    r.run();
+                }, "atclaude-restart");
+                t.setDaemon(true);
+                t.start();
+                return new JsonObject();
+            }
             case "dataUpdate":
                 // Nouvelles cartes de Forge : l'état, ou une vérification en tâche de fond (fin annoncée par un événement).
                 return m.has("check") ? DataUpdates.check(st -> sendEvent("dataUpdate", e -> e.add("status", st)))

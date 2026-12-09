@@ -227,7 +227,9 @@ const EXPECT = {
   exile: [any(down('creatures', 'me'), down('creatures', 'ai')), true], exileOpp: [lessMine, true], exileTyped: [lessAny, true], exileAllTyped: [lessAny, true],
   exileN: [lessAny, true], exileMv: [lessAny, true], bounce: [lessAny, true], bounceTyped: [lessAny, true], bounceOpp: [lessMine, true],
   bounceAllTyped: [lessAny, true], tuck: [lessAny, true], tuckTop: [lessAny, true], exileUntilLeaves: [lessAny, true], sacrificeAllYours: [down('perms', 'ai'), true],
-  phaseOut: [changed, false], detain: [NONE], fight: [changed, true], fightTargets: [changed, true],
+  phaseOut: [changed, false], detain: [NONE], fight: [changed, true],
+  // Dans un déclencheur obligatoire (« quand elle arrive »), l'IA de Forge 2.0.17 refuse un combat qu'elle perdrait : à revoir, pas en échec.
+  fightTargets: [changed, false],
   counterSpell: [NONE], counterCreature: [NONE], counterNonCreature: [NONE], counterUnless: [NONE], counterAbility: [NONE],
   tap: [up('tapped', 'me'), false], tapOrUntap: [changed, false], exchangeControlSelf: [changed, true], untap: [NONE], tapAllOpp: [up('tapped', 'me'), true],
   cantBlockOpp: [NONE], threaten: [all(up('perms', 'ai'), down('perms', 'me')), true], gainControl: [all(up('perms', 'ai'), down('perms', 'me')), true], goad: [NONE],

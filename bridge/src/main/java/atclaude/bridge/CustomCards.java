@@ -144,7 +144,7 @@ final class CustomCards {
             for (final File f : list) {
                 String text = read(f);
                 final String name = nameOf(text);
-                final String fixed = name == null ? text : repairMachines(text);
+                final String fixed = name == null ? text : repairTargetOnly(repairMachines(text));
                 if (!fixed.equals(text)) {
                     // Véhicule ou vaisseau spatial enregistré « Créature » : corrigé sur le disque et dans la base de Forge.
                     try {
@@ -153,7 +153,7 @@ final class CustomCards {
                         write(f, fixed);
                         FModel.getMagicDb().getCommonCards().getEditor().putCard(rules);
                         text = fixed;
-                        System.out.println("Carte perso réparée (type Créature retiré) : " + name);
+                        System.out.println("Carte perso réparée : " + name);
                     } catch (final RuntimeException e) {
                         System.err.println("Carte perso non réparée : " + name + " (" + e.getMessage() + ")");
                     }
@@ -921,6 +921,26 @@ final class CustomCards {
             start = i + 1;
         }
         return changed ? String.join("\n", lines) : text;
+    }
+
+    /**
+     * « Une créature ciblée que vous contrôlez se bat contre… » et « …inflige des blessures égales à sa force à… » :
+     * l'Atelier jusqu'à la 0.9.10 choisissait la première cible par un « Pump » vide. Forge 2.0.17 a pour cela l'effet
+     * TargetOnly (comme ses cartes Prey Upon et Rabid Bite), et son IA ne jouait plus l'ancienne forme.
+     */
+    private static final String FIRST_TARGET = "\\| ValidTgts\\$ Creature\\.YouCtrl \\| TgtPrompt\\$ Choisissez une créature ciblée que vous contrôlez ";
+    private static final Pattern PUMP_FIGHT = Pattern.compile(
+            "\\$ Pump (" + FIRST_TARGET + ")(\\| StackDescription\\$ None \\| SubAbility\\$ [A-Za-z0-9_]*Fight\\b)");
+    private static final Pattern PUMP_BITE = Pattern.compile(
+            "\\$ Pump (" + FIRST_TARGET + "\\| AILogic\\$ PowerDmg \\| SubAbility\\$ [A-Za-z0-9_]*Bite\\b)");
+
+    static String repairTargetOnly(final String text) {
+        if (!text.contains("$ Pump | ValidTgts$ Creature.YouCtrl")) {
+            return text;
+        }
+        // Combat : AILogic$ Fight, sans quoi l'IA ne choisit pas les cibles d'un déclencheur.
+        final String fight = PUMP_FIGHT.matcher(text).replaceAll("\\$ TargetOnly $1| AILogic\\$ Fight $2");
+        return PUMP_BITE.matcher(fight).replaceAll("\\$ TargetOnly $1");
     }
 
     private static boolean knownSubtype(final String t) {

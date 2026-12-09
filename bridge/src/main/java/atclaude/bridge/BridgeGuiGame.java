@@ -408,7 +408,6 @@ final class BridgeGuiGame extends AbstractGuiGame {
     @Override public void updateLives(final Iterable<PlayerView> livesUpdate) { markDirty(); }
     @Override public void showManaPool(final PlayerView player) { markDirty(); }
     @Override public void hideManaPool(final PlayerView player) { markDirty(); }
-    @Override public void updateRevealedCards(final TrackableCollection<CardView> collection) { markDirty(); }
 
     @Override
     public void setSelection(final Selection selection) {
@@ -416,16 +415,23 @@ final class BridgeGuiGame extends AbstractGuiGame {
         markDirty();
     }
 
-    @Override
-    public void setWeaklySelectable(final Iterable<CardView> cards) {
-        super.setWeaklySelectable(cards);
-        markDirty();
+    /** Les cartes jouables (surbrillance « comme sur Arena ») de la sélection en cours, en ensemble pour la photo. */
+    private Selection actionableOf;
+    private java.util.Set<CardView> actionable = java.util.Set.of();
+
+    /** Une carte qu'on peut jouer ou activer maintenant (Forge : « actionable » de la sélection), en temps constant. */
+    boolean playable(final CardView card) {
+        final Selection s = getSelection();
+        if (s != actionableOf) {
+            actionable = s.actionable().isEmpty() ? java.util.Set.of() : new java.util.HashSet<>(s.actionable());
+            actionableOf = s;
+        }
+        return actionable.contains(card);
     }
 
-    @Override
-    public void clearWeaklySelectable() {
-        super.clearWeaklySelectable();
-        markDirty();
+    /** Après une triche (carte ajoutée, mana…) : les cartes jouables recalculées, pour que la surbrillance suive. */
+    void refreshActionable(final java.util.Collection<CardView> cards) {
+        setSelection(getSelection().withActionable(new ArrayList<>(cards)));
     }
 
     @Override
@@ -644,10 +650,21 @@ final class BridgeGuiGame extends AbstractGuiGame {
         return zones.length() == 0 ? "Autres cartes" : "Reste : " + zones;
     }
 
+    /**
+     * Ranger quelques cartes de la bibliothèque (Forge ne passe par là que si l'on choisit dans les zones de cartes, ce
+     * que l'appli ne fait pas) : les cartes à ranger dans l'ordre choisi, toutes au-dessus, puis le reste tel quel.
+     */
     @Override
-    public List<CardView> manipulateCardList(final String title, final Iterable<CardView> cards, final Iterable<CardView> manipulable, final boolean toTop, final boolean toBottom, final boolean toAnywhere) {
-        final List<CardView> list = new ArrayList<>();
-        cards.forEach(list::add);
-        return dialogs.order(title, "", 0, 0, list, null);
+    public List<CardView> manipulateCardList(final String title, final Iterable<CardView> cards, final Iterable<CardView> manipulable,
+            final forge.game.zone.ZoneType secondPile) {
+        final List<CardView> mine = new ArrayList<>();
+        manipulable.forEach(mine::add);
+        final List<CardView> out = new ArrayList<>(mine.size() > 1 ? dialogs.order(title, "", 0, 0, mine, null) : mine);
+        for (final CardView c : cards) {
+            if (!mine.contains(c)) {
+                out.add(c);
+            }
+        }
+        return out;
     }
 }

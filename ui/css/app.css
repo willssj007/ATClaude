@@ -355,6 +355,8 @@ label.check { display: inline-flex; align-items: center; gap: 8px; cursor: point
 }
 .toast.error { border-left-color: var(--bad); }
 .toast b { display: block; margin-bottom: 2px; }
+.toast .toast-action { display: block; margin-top: 8px; }
+.settings .data-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex-shrink: 0; }
 
 /* ---------- Zoom sur une carte ---------- */
 

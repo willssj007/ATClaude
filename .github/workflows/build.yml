@@ -24,12 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Version 0.9.x : le build 62 est la 0.9.0, chaque build suivant ajoute 1 au dernier chiffre.
-      # (0.8.x : builds 58 à 61 ; 0.7.x : builds 53 à 57 ; 0.6.x : builds 43 à 52 ; 0.4.x : builds 39 à 42 ; 0.3.x : builds 30 à 38.)
+      # Version 1.0.x : le build 73 est la 1.0.0, chaque build suivant ajoute 1 au dernier chiffre.
+      # (0.9.x : builds 62 à 72 ; 0.8.x : builds 58 à 61 ; 0.7.x : builds 53 à 57 ; 0.6.x : builds 43 à 52 ; 0.4.x : builds 39
+      # à 42 ; 0.3.x : builds 30 à 38.)
       - name: Version
         id: version
         run: |
-          VERSION="0.9.$(( ${{ github.run_number }} - 62 ))"
+          VERSION="1.0.$(( ${{ github.run_number }} - 73 ))"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Version $VERSION"
@@ -97,10 +98,11 @@ jobs:
             echo
             echo "Construit automatiquement depuis le commit ${{ github.sha }}. Android : télécharge le fichier .apk sur le téléphone puis ouvre-le (autorise l'installation depuis cette source si Android le demande). Windows : télécharge le .zip (ajouté quelques minutes après l'APK), décompresse-le dans un dossier de ton choix, puis lance ArcaneTable.exe. iPhone et iPad : le fichier .ipa (ajouté une vingtaine de minutes après l'APK) s'installe avec AltStore, SideStore ou Sideloadly et ton identifiant Apple (voir le README)."
           } > release-notes.md
+          # Une vraie version (pas une préversion), marquée « Latest » sur la page du dépôt.
           gh release create apk-latest ArcaneTable-*.apk \
             --title "Arcane Table $VERSION — dernière version (build ${{ github.run_number }})" \
             --notes-file release-notes.md \
-            --prerelease
+            --latest
 
   windows:
     needs: apk

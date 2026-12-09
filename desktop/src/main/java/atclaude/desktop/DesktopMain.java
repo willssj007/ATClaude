@@ -76,6 +76,10 @@ public final class DesktopMain {
                 c.queue.offer(json);
             }
         });
+        // Essais : une relance simulée (-Datclaude.testRestart=true), pour les boutons « Redémarrer maintenant ».
+        if (Boolean.getBoolean("atclaude.testRestart")) {
+            Bridge.setRestarter(() -> System.out.println("RELANCE DEMANDÉE"));
+        }
         // Présence riche Discord : ce que fait le joueur s'affiche sur son profil (si Discord est ouvert).
         final String discordId = DiscordRpc.configuredId(DISCORD_APP_ID);
         if (!discordId.isEmpty()) {

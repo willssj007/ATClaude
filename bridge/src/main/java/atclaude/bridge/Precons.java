@@ -52,6 +52,11 @@ final class Precons {
      */
     private static final int ANALYSIS_VERSION = 1;
     private static final String CACHE_NAME = "precons-analysis.json";
+    /**
+     * L'analyse faite à la construction de l'appli (scripts/package-res.sh, voir {@link Bake}), livrée avec les cartes :
+     * le premier lancement après une mise à jour n'a rien à calculer (plus d'une minute sur iPhone).
+     */
+    static final String BAKED_NAME = "atclaude-precons.json";
     /** Le contenu gardé, lu une fois (null : rien de valable). */
     private static JsonObject cached;
     private static boolean cacheRead;
@@ -62,13 +67,18 @@ final class Precons {
         return new File(ForgeConstants.CACHE_DIR, CACHE_NAME);
     }
 
-    private static String signature() {
+    /** Les cartes et les préconstruits analysés (sans la version de l'appli) : une analyse livrée avec ces cartes vaut. */
+    private static String dataSignature() {
         final List<String> names = new ArrayList<>();
         for (final DeckProxy p : DeckProxy.getAllCommanderPreconDecks()) {
             names.add(p.getName());
         }
         java.util.Collections.sort(names);
-        return ANALYSIS_VERSION + "|" + Bridge.version() + "|" + DataUpdates.id() + "|" + names.size() + "|" + String.join("\n", names).hashCode();
+        return ANALYSIS_VERSION + "|" + DataUpdates.id() + "|" + names.size() + "|" + String.join("\n", names).hashCode();
+    }
+
+    private static String signature(final String data) {
+        return Bridge.version() + "|" + data;
     }
 
     /** Ce qui est gardé sur l'appareil, s'il correspond aux préconstruits et à la version de maintenant. */
@@ -76,11 +86,27 @@ final class Precons {
         if (!cacheRead) {
             cacheRead = true;
             try {
+                final String data = dataSignature();
                 final File f = cacheFile();
                 if (f.isFile()) {
                     final JsonObject o = com.google.gson.JsonParser.parseString(Io.read(f)).getAsJsonObject();
-                    if (o.has("sig") && signature().equals(o.get("sig").getAsString())) {
+                    if (o.has("sig") && signature(data).equals(o.get("sig").getAsString())) {
                         cached = o;
+                    }
+                }
+                if (cached == null) {
+                    // L'analyse livrée avec l'appli, si elle a été faite sur ces cartes-là.
+                    final File baked = new File(ForgeConstants.RES_DIR, BAKED_NAME);
+                    if (baked.isFile()) {
+                        final JsonObject o = com.google.gson.JsonParser.parseString(Io.read(baked)).getAsJsonObject();
+                        if (o.has("bakedSig") && data.equals(o.get("bakedSig").getAsString())) {
+                            o.remove("bakedSig");
+                            o.addProperty("sig", signature(data));
+                            cached = o;
+                            f.getParentFile().mkdirs();
+                            Io.write(f, o.toString());
+                            Perf.step("Analyse des préconstruits livrée avec l'appli");
+                        }
                     }
                 }
             } catch (final Exception e) {
@@ -94,7 +120,7 @@ final class Precons {
     private static void save() {
         try {
             final JsonObject o = cached != null ? cached : new JsonObject();
-            o.addProperty("sig", signature());
+            o.addProperty("sig", signature(dataSignature()));
             if (all != null) {
                 final JsonArray list = new JsonArray();
                 for (final Info i : all) {
@@ -125,6 +151,31 @@ final class Precons {
         } catch (final Exception e) {
             // pas de cache : ce sera recalculé au prochain lancement
         }
+    }
+
+    /** La liste des préconstruits gardée (voir {@link Catalog#preconListing}), ou null. */
+    static synchronized JsonArray listing() {
+        final JsonObject c = cache();
+        return c != null && c.has("listing") ? c.getAsJsonArray("listing") : null;
+    }
+
+    static synchronized void saveListing(final JsonArray listing) {
+        if (cached == null) {
+            cached = new JsonObject();
+        }
+        cached.add("listing", listing);
+        save();
+    }
+
+    /** Pour {@link Bake} : l'analyse complète (préconstruits, popularité, liste), écrite dans le dossier des ressources. */
+    static void bake(final File res) throws java.io.IOException {
+        all();
+        popularity();
+        Catalog.preconListing();
+        final JsonObject o = com.google.gson.JsonParser.parseString(Io.read(cacheFile())).getAsJsonObject();
+        o.remove("sig");
+        o.addProperty("bakedSig", dataSignature());
+        Io.write(new File(res, BAKED_NAME), o.toString());
     }
 
     /**

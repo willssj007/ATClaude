@@ -101,6 +101,8 @@ jobs:
         if: steps.latest.outputs.skip != 'true'
         run: |
           W="$RUNNER_TEMP/data"
+          # Pas d'analyse des préconstruits précalculée ici : le paquet ne contient que ce qui change dans Forge.
+          export NO_BAKE=1
           scripts/package-res.sh "$RUNNER_TEMP/forge-base/forge-gui/res" "$W/base"
           scripts/package-res.sh "$RUNNER_TEMP/forge-latest/forge-gui/res" "$W/latest"
           python3 scripts/forge-data.py diff "$W/base" "$W/latest" "$RUNNER_TEMP/forge-base/forge-gui/res/cardsfolder" \
@@ -139,6 +141,15 @@ jobs:
         if: steps.latest.outputs.skip != 'true' && env.NOTHING != '1'
         run: |
           REPO="${{ github.repository }}"
+          # Même contenu que le paquet déjà publié (Forge a changé ailleurs : moteur, interface…) : rien à republier, et
+          # les applis ne retéléchargent rien.
+          OLD="$(curl -sfL "https://github.com/$REPO/releases/download/forge-data/manifest-$B12.json" \
+            | python3 -c "import sys,json;print(json.load(sys.stdin).get('content',''))" 2>/dev/null || true)"
+          NEWC="$(python3 -c "import json;print(json.load(open('$FICHE'))['content'])")"
+          if [ -n "$OLD" ] && [ "$OLD" = "$NEWC" ]; then
+            echo "Contenu inchangé depuis le dernier paquet : rien n'est republié."
+            exit 0
+          fi
           if ! gh release view forge-data --repo "$REPO" > /dev/null 2>&1; then
             gh release create forge-data --repo "$REPO" --prerelease --latest=false --title "Données de Forge" \
               --notes "Nouvelles cartes, éditions et decks préconstruits de Forge pour Arcane Table, refaits chaque jour. L'appli les télécharge toute seule : rien à installer à la main."

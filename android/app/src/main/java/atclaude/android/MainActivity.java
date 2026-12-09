@@ -152,6 +152,13 @@ public class MainActivity extends Activity {
         if (bridge == null) {
             installThumbnailer();
             bridge = new Bridge(MainActivity::deliver);
+            // « Redémarrer maintenant » (nouvelles cartes de Forge préparées) : un vrai relancement de l'appli.
+            Bridge.setRestarter(() -> {
+                final MainActivity activity = current;
+                if (activity != null) {
+                    activity.ui.post(() -> Phoenix.rebirth(activity));
+                }
+            });
             try {
                 Bridge.setAppVersion(getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
             } catch (final android.content.pm.PackageManager.NameNotFoundException e) {
@@ -492,6 +499,33 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         web.onPause();
+    }
+
+    /** Depuis quand l'appli est en arrière-plan (0 : au premier plan). */
+    private long hiddenSince;
+
+    /**
+     * Revenir dans l'appli ne la relance pas : de nouvelles cartes de Forge préparées attendraient indéfiniment. Après
+     * une longue absence, hors partie, l'appli se relance d'elle-même pour qu'elles servent.
+     */
+    private static final long RESTART_AFTER_MS = 10L * 60 * 1000;
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        hiddenSince = android.os.SystemClock.elapsedRealtime();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        final long since = hiddenSince;
+        hiddenSince = 0;
+        if (since > 0 && android.os.SystemClock.elapsedRealtime() - since >= RESTART_AFTER_MS
+                && bridge != null && bridge.shouldRestartForData()) {
+            Log.i(TAG, "Nouvelles cartes de Forge prêtes : relance de l'appli");
+            Phoenix.rebirth(this);
+        }
     }
 
     @Override

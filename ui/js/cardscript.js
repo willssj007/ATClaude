@@ -2909,7 +2909,10 @@ function effectBase(a, id) {
       return {p: 'Sacrifice | Defined$ Player.Opponent | SacValid$ Creature', fr: 'chaque adversaire sacrifie une créature',
         en: 'each opponent sacrifices a creature'};
     case 'fightTargets':
-      return {p: `Pump | ${target({v: 'Creature.YouCtrl', prompt: 'Choisissez une créature ciblée que vous contrôlez'})} | StackDescription$ None | SubAbility$ ${id}Fight`,
+      // TargetOnly (Forge 2.0.17) : la première cible seulement, comme Prey Upon ; avec l'ancien « Pump » vide, l'IA ne
+      // jouait plus la carte.
+      // (AILogic$ Fight : sans lui, l'IA ne choisit pas les cibles d'un déclencheur, comme sur Bloodrage Alpha.)
+      return {p: `TargetOnly | ${target({v: 'Creature.YouCtrl', prompt: 'Choisissez une créature ciblée que vous contrôlez'})} | AILogic$ Fight | StackDescription$ None | SubAbility$ ${id}Fight`,
         extra: [`SVar:${id}Fight:DB$ Fight | Defined$ ParentTarget | ${target({v: 'Creature.YouDontCtrl', prompt: 'Choisissez une créature ciblée que vous ne contrôlez pas'})}`],
         fr: 'une créature ciblée que vous contrôlez se bat contre une créature ciblée que vous ne contrôlez pas',
         en: 'target creature you control fights target creature you don\'t control'};
@@ -3373,7 +3376,7 @@ function effectBase(a, id) {
     case 'support':
       return {p: `PutCounter | Support$ ${n1}`, fr: `soutenez ${n1}`, en: `support ${n1}`};
     case 'bite':
-      return {p: `Pump | ${target({v: 'Creature.YouCtrl', prompt: 'Choisissez une créature ciblée que vous contrôlez'})} | AILogic$ PowerDmg | SubAbility$ ${id}Bite`,
+      return {p: `TargetOnly | ${target({v: 'Creature.YouCtrl', prompt: 'Choisissez une créature ciblée que vous contrôlez'})} | AILogic$ PowerDmg | SubAbility$ ${id}Bite`,
         extra: [`SVar:${id}Bite:DB$ DealDamage | ${target({v: 'Creature.YouDontCtrl', prompt: 'Choisissez une créature ciblée que vous ne contrôlez pas'})} | AILogic$ PowerDmg | NumDmg$ ${id}Pow | DamageSource$ ParentTarget`],
         aux: [`SVar:${id}Pow:ParentTargeted$CardPower`],
         fr: 'une créature ciblée que vous contrôlez inflige des blessures égales à sa force à une créature ciblée que vous ne contrôlez pas',

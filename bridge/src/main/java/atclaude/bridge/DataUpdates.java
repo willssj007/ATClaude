@@ -68,6 +68,12 @@ public final class DataUpdates {
 
     private DataUpdates() { }
 
+    /** Ce qu'apporte un paquet : l'empreinte de son contenu, ou à défaut (fiche ancienne) sa version de Forge. */
+    private static String ident(final Properties p) {
+        final String c = prop(p, "content");
+        return c.isEmpty() ? prop(p, "forge") : c;
+    }
+
     static String url() {
         final String u = System.getProperty("atclaude.dataUrl", DEFAULT_URL);
         return u.endsWith("/") ? u : u + "/";
@@ -116,7 +122,7 @@ public final class DataUpdates {
         }
         active = cur;
         activeDir = prop(cur, "dir");
-        announce = !prop(cur, "forge").equals(prop(cur, "announced"));
+        announce = !ident(cur).equals(prop(cur, "announced"));
         return dir.getPath();
     }
 
@@ -146,7 +152,7 @@ public final class DataUpdates {
     }
 
     private static void discard(final Properties cur, final String why) {
-        cur.setProperty("bad", prop(cur, "forge"));
+        cur.setProperty("bad", ident(cur));
         cur.setProperty("dir", "");
         cur.setProperty("fails", "0");
         write(cur, new File(root, CURRENT));
@@ -169,10 +175,19 @@ public final class DataUpdates {
 
     // ------------------------------------------------------------------ état (Réglages)
 
+    /** Des nouvelles cartes sont prêtes pour le prochain lancement (pas celles déjà en service). */
+    public static boolean pendingReady() {
+        final File r = root;
+        final Properties cur = r == null ? null : read(new File(r, CURRENT));
+        return cur != null && matchesBase(cur) && !prop(cur, "dir").isEmpty() && !prop(cur, "dir").equals(activeDir)
+                && new File(new File(r, prop(cur, "dir")), READY).isFile();
+    }
+
     static JsonObject status() {
         final JsonObject o = new JsonObject();
         final Properties b = base;
         o.addProperty("supported", b != null);
+        o.addProperty("canRestart", Bridge.canRestart());
         o.addProperty("running", running);
         o.addProperty("status", status);
         o.addProperty("at", lastCheck);
@@ -193,7 +208,7 @@ public final class DataUpdates {
             synchronized (DataUpdates.class) {
                 final Properties c = read(new File(root, CURRENT));
                 if (c != null) {
-                    c.setProperty("announced", prop(a, "forge"));
+                    c.setProperty("announced", ident(a));
                     write(c, new File(root, CURRENT));
                 }
             }
@@ -288,11 +303,14 @@ public final class DataUpdates {
             status = "À jour.";
             return false;
         }
-        if (cur != null && forge.equals(prop(cur, "bad"))) {
+        final String content = str(m, "content");
+        final String ident = content.isEmpty() ? forge : content;
+        if (cur != null && ident.equals(prop(cur, "bad"))) {
             status = "Les dernières nouvelles cartes ont été écartées (Forge n'a pas pu démarrer avec elles) : le prochain paquet sera essayé.";
             return false;
         }
-        if (cur != null && matchesBase(cur) && forge.equals(prop(cur, "forge")) && !prop(cur, "dir").isEmpty()
+        // Le même contenu que celui déjà préparé (paquet refait avec un Forge plus récent, sans rien de neuf) : rien à faire.
+        if (cur != null && matchesBase(cur) && ident.equals(ident(cur)) && !prop(cur, "dir").isEmpty()
                 && new File(new File(root, prop(cur, "dir")), READY).isFile()) {
             status = prop(cur, "dir").equals(activeDir) ? "À jour." : "Nouvelles cartes prêtes : elles arrivent au prochain lancement de l'appli.";
             return false;
@@ -325,6 +343,7 @@ public final class DataUpdates {
             p.setProperty("base", baseForge);
             p.setProperty("baseId", prop(base, "id"));
             p.setProperty("forge", forge);
+            p.setProperty("content", content);
             p.setProperty("forgeDate", str(m, "forgeDate"));
             for (final String k : new String[] {"cards", "editions", "precons", "tokens"}) {
                 p.setProperty(k, String.valueOf(num(sum, k)));

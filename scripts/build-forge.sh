@@ -15,12 +15,20 @@ fi
 git -C "$FORGE_DIR" fetch --depth 1 origin "$FORGE_COMMIT"
 git -C "$FORGE_DIR" checkout --force "$FORGE_COMMIT"
 
+# Corrections d'Arcane Table sur Forge (scripts/forge-patches, dans l'ordre) : la construction s'arrête si l'une ne
+# s'applique plus (à refaire après une mise à jour de Forge).
+for patch in "$(dirname "$0")"/forge-patches/*.patch; do
+  [ -f "$patch" ] || continue
+  git -C "$FORGE_DIR" apply --whitespace=nowarn "$(cd "$(dirname "$patch")" && pwd)/$(basename "$patch")"
+  echo "Correctif appliqué : $(basename "$patch")"
+done
+
 (cd "$FORGE_DIR" && mvn -B -q install -pl forge-core,forge-game,forge-ai,forge-gui -am -DskipTests -Dcheckstyle.skip)
 
 # Forge publie des POM avec ${revision} non résolu (le « flatten » n'a lieu qu'au déploiement) :
 # on remplace la variable pour que d'autres projets puissent dépendre de ces modules.
 VERSION="$(cd "$FORGE_DIR" && mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout 2>/dev/null || true)"
-VERSION="${VERSION:-2.0.16-SNAPSHOT}"
+VERSION="${VERSION:-2.0.17-SNAPSHOT}"
 for module in forge forge-core forge-game forge-ai forge-gui; do
   pom="$HOME/.m2/repository/forge/$module/$VERSION/$module-$VERSION.pom"
   # -i.bak : accepté par le sed GNU (Linux) comme par celui de macOS.

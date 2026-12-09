@@ -29,6 +29,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Relance de l'appli (nouvelles cartes de Forge préparées) : dans son propre processus, le temps de rouvrir l'appli. -->
+        <activity
+            android:name=".Phoenix"
+            android:exported="false"
+            android:process=":phoenix"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- L'APK de la mise à jour, en lecture pour l'installateur seulement. -->
         <provider
             android:name=".UpdateProvider"

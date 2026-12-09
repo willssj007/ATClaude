@@ -44,7 +44,8 @@ python3 "$HERE/fix-french.py" "$OUT/res"
 # Scripts de cartes : Forge sait les lire dans une archive cardsfolder.zip, bien plus rapide à installer
 # que des dizaines de milliers de petits fichiers.
 mkdir -p "$OUT/res/cardsfolder"
-(cd "$SRC/cardsfolder" && zip -q -r -9 "$OUT/res/cardsfolder/cardsfolder.zip" . -x "cardsfolder.zip")
+# Archive reproductible (ordre et dates fixes) : mêmes scripts, mêmes octets, d'une construction à l'autre.
+python3 "$HERE/zipdet.py" "$SRC/cardsfolder" "$OUT/res/cardsfolder/cardsfolder.zip" --exclude cardsfolder.zip
 
 # D'où viennent ces ressources (commit de Forge, date, empreinte du contenu) : les mises à jour de données publiées
 # chaque jour (.github/workflows/forge-data.yml) ne s'appliquent qu'à la base de cartes pour laquelle elles sont faites.
@@ -52,12 +53,21 @@ FORGE_COMMIT="$(git -C "$SRC" rev-parse HEAD 2>/dev/null || cat "$HERE/../forge.
 FORGE_DATE="$(git -C "$SRC" log -1 --format=%cI 2>/dev/null || true)"
 python3 "$HERE/res-id.py" "$OUT" "$FORGE_COMMIT" "$FORGE_DATE"
 
+# L'analyse des préconstruits (plus d'une minute sur iPhone) faite ici une fois pour toutes, avec le moteur de l'appli
+# quand il est déjà compilé (mvn install) : l'appareil la reprend telle quelle. NO_BAKE=1 pour s'en passer.
+JAR="$HERE/../desktop/target/desktop-0.1.0.jar"
+if [ -f "$JAR" ] && [ -z "${NO_BAKE:-}" ]; then
+  java -Xmx2g -cp "$JAR:$(dirname "$JAR")/lib/*" atclaude.bridge.Bake "$OUT" 2>&1 | grep -a "^Analyse des pr" \
+    || echo "Analyse des préconstruits non précalculée : elle sera faite sur l'appareil."
+fi
+
 if [ -n "$ZIP" ]; then
   rm -f "$ZIP"
   mkdir -p "$(dirname "$ZIP")"
   ZIP_ABS="$(cd "$(dirname "$ZIP")" && pwd)/$(basename "$ZIP")"
-  # Les fichiers déjà compressés sont stockés tels quels (-n .zip).
-  (cd "$OUT" && zip -q -r -9 -n .zip "$ZIP_ABS" res)
+  # Reproductible (ordre et dates fixes), les fichiers déjà compressés stockés tels quels : des cartes inchangées
+  # donnent la même archive, donc la même empreinte, et Android ne réinstalle rien.
+  python3 "$HERE/zipdet.py" "$OUT/res" "$ZIP_ABS" --prefix res
   # Empreinte du contenu, à côté de l'archive : Android ne réinstalle les ressources que si elle change (et non à
   # chaque mise à jour de l'application, dont la plupart ne touchent que l'interface ou le pont).
   if command -v sha256sum > /dev/null; then sha256sum "$ZIP_ABS"; else shasum -a 256 "$ZIP_ABS"; fi | cut -c1-64 > "$(dirname "$ZIP_ABS")/res.sha"

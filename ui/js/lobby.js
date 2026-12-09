@@ -9,8 +9,9 @@ import {artOnly, esc, el, prefs, toast, avatarHtml, ownPhotoUrl} from './util.js
 const PROFILE_LABELS = {Default: 'Équilibrée', Cautious: 'Prudente', Reckless: 'Agressive', Experimental: 'Expérimentale',
   'Random (Every Match)': 'Au hasard', 'Random (Every Game)': 'Au hasard (chaque partie)'};
 /** Niveaux de l'IA : valeur, nom, effet (aide). */
-export const LEVELS = [['facile', 'Facile', '25 % de points de vie en moins'], ['normal', 'Normal', 'l\'IA de Forge telle quelle'],
-  ['difficile', 'Difficile', 'pioche toujours bien dosée en terrains'], ['expert', 'Expert', 'pioche dosée et 25 % de points de vie en plus']];
+export const LEVELS = [['facile', 'Facile', '25 % de points de vie en moins'], ['normal', 'Normal', 'l\'IA de Forge, rapide'],
+  ['difficile', 'Difficile', 'pioche bien dosée en terrains, et simule la suite avant de jouer (réfléchit plus longtemps)'],
+  ['expert', 'Expert', 'comme Difficile, avec 25 % de points de vie en plus']];
 const MULLIGANS = [['null', 'Normal'], ['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['-1', '∞']];
 /** Machinations de l'Archenemy : 20 tirées au hasard dans un produit officiel, ou parmi toutes. */
 const SCHEME_SETS = [['all', 'Toutes'], ['OARC', 'Archenemy (2010)'], ['OE01', 'Nicol Bolas (2017)']];

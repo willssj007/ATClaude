@@ -1,0 +1,133 @@
+diff --git a/forge-core/src/main/java/forge/card/CardDb.java b/forge-core/src/main/java/forge/card/CardDb.java
+index ed0a66971f..1fd8d68c57 100644
+--- a/forge-core/src/main/java/forge/card/CardDb.java
++++ b/forge-core/src/main/java/forge/card/CardDb.java
+@@ -612,6 +612,12 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
+         CardEdition upcomingSet = null;
+         Date today = new Date();
+ 
++        startStaging();
++        // Arcane Table: an exact-name hash lookup first (the same entry as the case-insensitive one when it exists), the
++        // sorted map only for an entry written with another case.
++        final Map<String, CardRules> exactRules = new HashMap<>(rulesByPrimaryName.size() * 2);
++        exactRules.putAll(rulesByPrimaryName);
++        try {
+         for (CardEdition e : editions.getOrderedEditions()) {
+             boolean coreOrExpSet = e.getType() == CardEdition.Type.CORE || e.getType() == CardEdition.Type.EXPANSION;
+             boolean isCoreExpSet = coreOrExpSet || e.getType() == CardEdition.Type.REPRINT;
+@@ -623,7 +629,9 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
+             }
+ 
+             for (CardEdition.EditionEntry cis : e.getAllCardsInSet()) {
+-                CardRules cr = rulesByPrimaryName.get(cis.name());
++                CardRules cr = exactRules.get(cis.name());
++                if (cr == null)
++                    cr = rulesByPrimaryName.get(cis.name());
+                 if (cr == null)
+                     cr = rulesByAltName.get(cis.name()); //Entry written using a flavor name
+                 if (cr == null) {
+@@ -655,6 +663,9 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
+             missingCards.clear();
+             artIds.clear();
+         }
++        } finally {
++            flushStaged();
++        }
+ 
+         if (logMissingSummary) {
+             System.out.printf("Totally %d cards not implemented: %s\n", allMissingCards.size(), StringUtils.join(allMissingCards, " | "));
+@@ -704,12 +715,83 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
+         }
+     }
+ 
++    // Arcane Table: while initialize() files every printing (about 100,000), they are grouped in hash maps first and
++    // moved to the sorted, case-insensitive multimaps once per name at the end: one skip-list insertion per name
++    // instead of one lookup and insertion per printing. The result, contents and order, is the same.
++    private Map<String, Entry<String, List<PaperCard>>> stagedByName;
++    private Map<String, Entry<String, List<PaperCard>>> stagedByNameExact;
++    private Map<String, Entry<CardRules, List<PaperCard>>> stagedByRules;
++    private Map<CardRules, Entry<CardRules, List<PaperCard>>> stagedByRulesExact;
++
++    /** Equal for two strings exactly when String.CASE_INSENSITIVE_ORDER finds them equal. */
++    private static String foldCase(final String s) {
++        final StringBuilder sb = new StringBuilder(s.length());
++        for (int i = 0; i < s.length(); ) {
++            final int cp = s.codePointAt(i);
++            sb.appendCodePoint(Character.toLowerCase(Character.toUpperCase(cp)));
++            i += Character.charCount(cp);
++        }
++        return sb.toString();
++    }
++
++    private void putByName(final String name, final PaperCard pc) {
++        if (stagedByName == null) {
++            allCardsByName.put(name, pc);
++            return;
++        }
++        Entry<String, List<PaperCard>> e = stagedByNameExact.get(name);
++        if (e == null) {
++            e = stagedByName.computeIfAbsent(foldCase(name), k -> new AbstractMap.SimpleEntry<>(name, new ArrayList<>()));
++            stagedByNameExact.put(name, e);
++        }
++        e.getValue().add(pc);
++    }
++
++    private void putByRules(final CardRules rules, final PaperCard pc) {
++        if (stagedByRules == null) {
++            allCardsByRules.put(rules, pc);
++            return;
++        }
++        Entry<CardRules, List<PaperCard>> e = stagedByRulesExact.get(rules);
++        if (e == null) {
++            e = stagedByRules.computeIfAbsent(foldCase(rules.getPreInitName()), k -> new AbstractMap.SimpleEntry<>(rules, new ArrayList<>()));
++            stagedByRulesExact.put(rules, e);
++        }
++        e.getValue().add(pc);
++    }
++
++    private void startStaging() {
++        stagedByName = new LinkedHashMap<>();
++        stagedByNameExact = new HashMap<>();
++        stagedByRules = new LinkedHashMap<>();
++        stagedByRulesExact = new IdentityHashMap<>();
++    }
++
++    private void flushStaged() {
++        final Map<String, Entry<String, List<PaperCard>>> byName = stagedByName;
++        final Map<String, Entry<CardRules, List<PaperCard>>> byRules = stagedByRules;
++        stagedByName = null;
++        stagedByNameExact = null;
++        stagedByRules = null;
++        stagedByRulesExact = null;
++        if (byName != null) {
++            for (Entry<String, List<PaperCard>> e : byName.values()) {
++                allCardsByName.putAll(e.getKey(), e.getValue());
++            }
++        }
++        if (byRules != null) {
++            for (Entry<CardRules, List<PaperCard>> e : byRules.values()) {
++                allCardsByRules.putAll(e.getKey(), e.getValue());
++            }
++        }
++    }
++
+     public void addCard(PaperCard paperCard) {
+         String mainName = paperCard.getName();
+-        allCardsByName.put(mainName, paperCard);
++        putByName(mainName, paperCard);
+ 
+         CardRules rules = paperCard.getRules();
+-        allCardsByRules.put(rules, paperCard);
++        putByRules(rules, paperCard);
+         if (rules.getSplitType() == CardSplitType.None && !rules.hasFunctionalVariants()) {
+             return;
+         }
+@@ -722,7 +804,7 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
+         allFaces.stream().map(ICardFace::getFlavorName).filter(Objects::nonNull).forEach(namesToAdd::add);
+         namesToAdd.remove(mainName);
+         for(String name : namesToAdd)
+-            allCardsByName.put(name, paperCard);
++            putByName(name, paperCard);
+     }
+ 
+     private void reIndex() {

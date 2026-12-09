@@ -195,8 +195,10 @@ final class French {
         return token != null ? token : CardTranslation.getTranslatedName(name);
     }
 
+    private static final Pattern PARENTHESES = Pattern.compile("\\([^)]*\\)");
+
     static boolean looksEnglish(final String s) {
-        return s != null && ENGLISH.matcher(s.replaceAll("\\([^)]*\\)", " ").toLowerCase()).find();
+        return s != null && ENGLISH.matcher(PARENTHESES.matcher(s).replaceAll(" ").toLowerCase()).find();
     }
 
     /** Texte d'un élément de la pile, en français si possible, sans identifiants. */

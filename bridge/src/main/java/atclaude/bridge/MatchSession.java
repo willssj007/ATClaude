@@ -1904,7 +1904,7 @@ final class MatchSession {
                 // Forge calcule les cartes jouables au début de chaque priorité : après une triche (carte ajoutée,
                 // mana...), on les recalcule pour que la surbrillance suive tout de suite.
                 if (c.getInputQueue().getInput() instanceof forge.gamemodes.match.input.InputPassPriority) {
-                    gui.setWeaklySelectable(forge.ai.AvailableActions.collectActionable(c.getPlayer(), 400));
+                    gui.refreshActionable(forge.ai.AvailableActions.collectActionable(c.getPlayer(), 400));
                     // Nouvelle photo pour « Défaire » : un lancement annulé ensuite revient ici, pas avant la triche.
                     game.getUndoManager().checkpoint(game, c.getPlayer());
                 }

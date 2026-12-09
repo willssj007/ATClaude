@@ -238,12 +238,24 @@ def pack(out, zip_path, fiche_path):
                    json.dumps(manifest, ensure_ascii=False, indent=1).encode("utf-8"), zipfile.ZIP_DEFLATED, 9)
     with open(zip_path, "rb") as fh:
         data = fh.read()
+    # L'empreinte de ce qu'apporte le paquet (fichiers et retraits), sans la version de Forge : un paquet refait avec un
+    # Forge plus récent mais le même contenu n'est ni republié ni retéléchargé.
+    content = hashlib.sha256()
+    for d, dirs, files in os.walk(os.path.join(out, "res")):
+        dirs.sort()
+        for f in sorted(files):
+            p = os.path.join(d, f)
+            with open(p, "rb") as fh:
+                content.update(os.path.relpath(p, out).replace(os.sep, "/").encode("utf-8") + b"\0" + hashlib.sha256(fh.read()).digest())
+    for rel in manifest["deleted"]:
+        content.update(b"-" + rel.encode("utf-8") + b"\0")
     fiche = {
         "format": manifest["format"],
         "base": manifest["base"], "baseDate": manifest["baseDate"],
         "forge": manifest["forge"], "forgeDate": manifest["forgeDate"],
         "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "zip": os.path.basename(zip_path), "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+        "content": content.hexdigest(),
         "deleted": manifest["deleted"],
         "summary": {
             "cards": len(manifest["cards"]), "tokens": len(manifest["tokens"]),

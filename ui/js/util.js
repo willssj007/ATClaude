@@ -86,9 +86,18 @@ export function frameClass(card) {
 
 let toastTimer = 0;
 
-export function toast(message, {title = '', error = false, duration = 3800} = {}) {
+export function toast(message, {title = '', error = false, duration = 3800, action = null} = {}) {
   const box = document.getElementById('toasts');
   const t = el(`<div class="toast${error ? ' error' : ''}">${title ? `<b>${esc(title)}</b>` : ''}${esc(message)}</div>`);
+  if (action) {
+    // Un bouton dans la notification (« Redémarrer maintenant ») : elle se ferme quand on le touche.
+    const b = el(`<button class="btn small toast-action">${esc(action.label)}</button>`);
+    b.onclick = () => {
+      t.remove();
+      action.run();
+    };
+    t.appendChild(b);
+  }
   box.appendChild(t);
   while (box.children.length > 4) {
     box.firstElementChild.remove();

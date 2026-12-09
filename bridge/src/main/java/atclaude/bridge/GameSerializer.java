@@ -223,7 +223,7 @@ final class GameSerializer {
         }
         flag(o, "tapped", c.isTapped());
         flag(o, "selectable", gui.isSelectable(c));
-        flag(o, "playable", gui.isWeaklySelectable(c));
+        flag(o, "playable", gui.playable(c));
         flag(o, "highlighted", gui.isHighlighted(c));
         flag(o, "attacking", c.isAttacking());
         flag(o, "blocking", c.isBlocking());

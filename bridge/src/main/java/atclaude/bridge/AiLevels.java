@@ -17,8 +17,9 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * <ul>
  *   <li>Facile : l'IA commence avec 25 % de points de vie en moins et pioche au hasard ;</li>
- *   <li>Normal : l'IA de Forge telle quelle (pioche au hasard) ;</li>
- *   <li>Difficile : sa bibliothèque est mélangée « en sa faveur » (terrains bien répartis : ni noyée ni à court) ;</li>
+ *   <li>Normal : l'IA de Forge (pioche au hasard), sans sa recherche « Monte Carlo », lente ;</li>
+ *   <li>Difficile : sa bibliothèque est mélangée « en sa faveur » (terrains bien répartis : ni noyée ni à court), et elle
+ *   simule des fins de tour avant de choisir (« Monte Carlo » de Forge) ;</li>
  *   <li>Expert : pareil, avec 25 % de points de vie en plus.</li>
  * </ul>
  *
@@ -48,9 +49,12 @@ final class AiLevels {
                 final String name = f.getName().substring(0, f.getName().length() - 3);
                 final String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
                 Files.write(new File(dir, name + ".ai").toPath(), text.getBytes(StandardCharsets.UTF_8));
-                final String fair = text.replaceAll("(?m)^CHEAT_WITH_MANA_ON_SHUFFLE=.*$", "CHEAT_WITH_MANA_ON_SHUFFLE=false");
-                Files.write(new File(dir, name + FAIR + ".ai").toPath(),
-                        (fair.contains("CHEAT_WITH_MANA_ON_SHUFFLE") ? fair : fair + "\nCHEAT_WITH_MANA_ON_SHUFFLE=false\n").getBytes(StandardCharsets.UTF_8));
+                // Facile et Normal : ni pioche lissée, ni recherche « Monte Carlo » (Forge 2.0.17 simule des fins de tour avant
+                // chaque choix : plus fort, mais jusqu'à 2 s de calcul par tour et par IA, qui ralentissent tout le jeu sur
+                // téléphone). Difficile et Expert la gardent.
+                String fair = withProp(text, "CHEAT_WITH_MANA_ON_SHUFFLE", "false");
+                fair = withProp(fair, "FLAT_MC_ENABLED", "false");
+                Files.write(new File(dir, name + FAIR + ".ai").toPath(), fair.getBytes(StandardCharsets.UTF_8));
                 BASE.add(name);
             }
             AiProfileUtil.loadAllProfiles(dir.getPath());
@@ -59,6 +63,12 @@ final class AiLevels {
             BASE.clear();
             AiProfileUtil.loadAllProfiles(ForgeConstants.AI_PROFILE_DIR);
         }
+    }
+
+    /** Le profil avec ce réglage (remplacé s'il y est, ajouté sinon). */
+    private static String withProp(final String text, final String key, final String value) {
+        final java.util.regex.Pattern p = java.util.regex.Pattern.compile("(?m)^" + key + "=.*$");
+        return p.matcher(text).find() ? p.matcher(text).replaceAll(key + "=" + value) : text + "\n" + key + "=" + value + "\n";
     }
 
     /** Les copies « justes » sont-elles en place (sinon, pas de pioche lissée : la règle de Forge reste coupée) ? */

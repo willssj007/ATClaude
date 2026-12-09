@@ -260,7 +260,7 @@ function dataStatusText(st) {
     bits.push(`Cartes de Forge du ${dataDay(st.baseDate)}, celles de l'appli.`);
   }
   if (st.pending) {
-    bits.push(`Téléchargées : les cartes de Forge du ${dataDay(st.pending.forgeDate)}${dataSummary(st.pending) ? ` (${dataSummary(st.pending)})` : ''}, au prochain lancement.`);
+    bits.push(`Téléchargées : les cartes de Forge du ${dataDay(st.pending.forgeDate)}${dataSummary(st.pending) ? ` (${dataSummary(st.pending)})` : ''}, au prochain démarrage${st.canRestart ? '' : bridge.ios ? ' (ferme l\'appli en la balayant vers le haut dans le sélecteur d\'apps, puis rouvre-la)' : ''}.`);
   } else if (st.status) {
     bits.push(st.status);
   }
@@ -268,6 +268,19 @@ function dataStatusText(st) {
     bits.push(`Dernière vérification à ${new Date(st.at).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}.`);
   }
   return bits.join(' ');
+}
+
+/** Relance l'appli pour que les nouvelles cartes préparées servent (Android, Windows). */
+function restartForData() {
+  if (inMatch) {
+    toast('Termine d\'abord la partie en cours.', {title: 'Redémarrage'});
+    return;
+  }
+  $('#loading').classList.remove('hidden');
+  bridge.request('restartApp').catch((e) => {
+    $('#loading').classList.add('hidden');
+    toast(e.message || String(e), {title: 'Redémarrage impossible', error: true});
+  });
 }
 
 /**
@@ -603,7 +616,8 @@ function settingsScreen() {
           <select data-pref-select="imageLang" aria-label="Langue des images"><option value="fr">Français</option><option value="en">Anglais</option></select></div>
         ${row('frenchCards', 'Texte français des cartes récentes', 'Les cartes plus récentes que les traductions de Forge prennent le nom, le type et le texte de leur impression française (Scryfall), vérifiés une fois par jour.')}
         <div class="row fr-cards"><div><p class="muted small fr-status">…</p></div><button class="btn small" data-fr-refresh>Mettre à jour maintenant</button></div>
-        <div class="row data-cards"><div><b>Nouvelles cartes de Forge</b><p class="muted small">Les cartes, éditions et decks préconstruits ajoutés à Forge depuis cette version de l'appli : vérifiés à chaque lancement, téléchargés en arrière-plan, puis là au lancement suivant.</p><p class="muted small data-status">…</p></div><button class="btn small" data-data-check>Vérifier maintenant</button></div>
+        <div class="row data-cards"><div><b>Nouvelles cartes de Forge</b><p class="muted small">Les cartes, éditions et decks préconstruits ajoutés à Forge depuis cette version de l'appli : vérifiés à chaque lancement et téléchargés en arrière-plan. Ils servent au démarrage suivant de l'appli${bridge.android ? ' (elle se relance d\'elle-même quand on y revient après dix minutes, hors partie)' : ''}.</p><p class="muted small data-status">…</p></div>
+          <div class="data-actions"><button class="btn small gold hidden" data-data-restart>Redémarrer maintenant</button><button class="btn small" data-data-check>Vérifier maintenant</button></div></div>
         ${row('animations', 'Animations', 'Déplacements de cartes, bannières de tour, effets de points de vie.')}
         ${row('musicOn', 'Musique d\'ambiance', 'Musiques douces, médiévales et féeriques, dans les menus et en partie.')}
         <div class="row"><div><b>Volume de la musique</b></div><input type="range" min="0" max="100" data-pref-range="musicVolume"></div>
@@ -706,6 +720,10 @@ function settingsScreen() {
         const node = root.querySelector('.data-status');
         if (node && st) {
           node.textContent = dataStatusText(st);
+          const restart = root.querySelector('[data-data-restart]');
+          if (restart) {
+            restart.classList.toggle('hidden', !(st.pending && st.canRestart));
+          }
         }
       };
       bridge.request('dataUpdate').then(dataStatus).catch(() => {});
@@ -721,6 +739,10 @@ function settingsScreen() {
         }
         if (e.target.closest('[data-data-check]')) {
           bridge.request('dataUpdate', {check: true}).then(dataStatus).catch(() => {});
+          return;
+        }
+        if (e.target.closest('[data-data-restart]')) {
+          restartForData();
           return;
         }
         if (e.target.closest('[data-perf-report]')) {
@@ -995,8 +1017,9 @@ function init() {
     }
     const p = m.status && m.status.staged && m.status.pending;
     if (p && !inMatch) {
-      toast(`${dataSummary(p) || 'Des corrections'} de Forge du ${dataDay(p.forgeDate)} : là au prochain lancement de l'appli.`,
-        {title: 'Nouvelles cartes téléchargées', duration: 6000});
+      const can = m.status.canRestart;
+      toast(`${dataSummary(p) || 'Des corrections'} de Forge du ${dataDay(p.forgeDate)} : ${can ? 'redémarre l\'appli pour les avoir (le temps d\'un démarrage).' : 'là au prochain démarrage de l\'appli.'}`,
+        {title: 'Nouvelles cartes téléchargées', duration: can ? 12000 : 6000, action: can ? {label: 'Redémarrer maintenant', run: restartForData} : null});
     }
   });
   bridge.on('dialogClosed', (m) => closeForgeDialog(m.id));

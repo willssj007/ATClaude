@@ -2,8 +2,31 @@
 
 La version la plus récente est en haut. La page de téléchargement de chaque version reprend sa section.
 
-## 0.9.11 — Vaisseaux spatiaux et véhicules de l'Atelier : plus d'attaque sans marqueurs ni pilote
+## 1.0.0 — Arcane Table 1.0 : nouveau Forge, optimisation générale, nouvelles cartes plus simples
 
+Première version « finale » : publiée comme une vraie version sur GitHub (plus une préversion).
+
+### Nouveau moteur Forge (9 décembre 2026)
+- **Toutes les cartes et les decks sortis depuis octobre sont dans l'appli**, sans attendre de paquet : les 382 cartes de novembre, les éditions Nauctis, Prismatic Pride et Wizards Play Network 2027, et **les 4 decks préconstruits Star Trek** (Federation Fleet, Klingon Fury, Landing Party, We Are the Borg). Federation Fleet et Landing Party attendaient un effet que seul ce moteur connaît.
+- **IA Difficile et Expert plus fortes** : elles simulent la suite de la partie avant de jouer (« Monte Carlo », nouveau dans Forge). Facile et Normal gardent l'IA rapide (ce calcul coûte jusqu'à 2 s par tour et par IA sur téléphone).
+- Atelier : « une créature ciblée que vous contrôlez se bat contre… » et « …inflige des blessures égales à sa force à… » utilisent la nouvelle façon de Forge de choisir la première cible (comme Prey Upon et Rabid Bite) : l'IA les joue de nouveau. Les cartes déjà faites sont corrigées toutes seules au lancement. Limite connue : dans un déclencheur obligatoire (« quand elle arrive »), l'IA de Forge refuse un combat qu'elle perdrait.
+
+### Optimisation (mesures sur ordinateur ; sur téléphone, les gains sont plus grands encore)
+- **Démarrage : base de cartes 22 % plus rapide** (4,4 s → 3,4 s ici). Forge rangeait chacune des ~100 000 impressions de cartes une par une dans une table triée ; elles sont maintenant regroupées puis rangées d'un bloc. Le résultat a été vérifié identique, impression par impression.
+- **Analyse des préconstruits livrée avec l'appli** (bracket, puissance, popularité des cartes, liste des decks) : elle était refaite sur l'appareil après chaque mise à jour, plus d'une minute sur iPhone. Ici : 2,6 s → 0,09 s, et la liste des decks 0,65 s → 0,003 s.
+- **Android : les cartes ne sont plus réinstallées à chaque mise à jour de l'appli** (écran « Installation des cartes… »). Les dates des fichiers changeaient l'empreinte de l'archive à chaque version ; elle est maintenant reproductible, et l'installation n'a lieu que quand les cartes changent vraiment.
+- **Recherche de cartes** : index prêt 30 % plus vite (textes mis sans accent 2,3 fois plus vite, mêmes résultats sur 543 000 textes vérifiés).
+- **En partie** :
+  - IA Facile et Normal deux fois plus rapides qu'avec le nouveau Forge par défaut (tour 23 atteint en 100 s, contre le tour 15 en 150 s) ;
+  - les decks aléatoires de réserve ne sont plus générés pendant une partie (plusieurs secondes de calcul par deck sur téléphone), mais après ;
+  - chaque mise à jour de l'écran de jeu coûte deux fois moins (les textes de cartes déjà traduits sont gardés) ;
+  - les types de créature en français sont préparés après le démarrage, plutôt qu'à la première carte affichée en partie (petit à-coup).
+
+### Nouvelles cartes de Forge
+- **Plus besoin de relancer l'appli à la main** : sur Android et Windows, le message « Nouvelles cartes téléchargées » et les Réglages ont un bouton « Redémarrer maintenant ». Sur Android, l'appli se relance aussi d'elle-même quand on y revient après dix minutes d'absence, hors partie. Sur iPhone, une appli ne peut pas se relancer seule : les Réglages expliquent comment faire.
+- **Un paquet identique n'est plus republié ni retéléchargé** : avant, il l'était chaque nuit dès que Forge changeait ailleurs, et l'appli réannonçait « Nouvelles cartes » à chaque fois.
+
+### Vaisseaux spatiaux et véhicules de l'Atelier
 - **Corrigé : un vaisseau spatial de l'Atelier pouvait attaquer sans ses marqueurs charge.** Quand on ajoutait le mot-clé Station à une créature-artefact (ou qu'on recochait « Créature »), la carte restait imprimée « Créature-artefact — Vaisseau spatial » : une créature dès son arrivée, qui attaquait et bloquait à 0 marqueur.
   - Un vaisseau spatial n'est maintenant qu'un artefact, et devient une créature-artefact à STATION N+ (N marqueurs charge), comme les vrais. Même chose pour un véhicule (Pilotage) : une créature seulement une fois piloté.
   - Dans l'Atelier, le type « Créature » est retiré tout seul d'un vaisseau ou d'un véhicule, avec une ligne qui explique pourquoi sous les sous-types.

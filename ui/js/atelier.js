@@ -1081,7 +1081,7 @@ export class Atelier {
     }
     // Les groupes (avant la 0.6.6) ont laissé la place aux extensions.
     delete this.form.group;
-    // Véhicule ou vaisseau spatial enregistré « Créature » (avant la 0.9.11) : montré tel qu'il sera enregistré.
+    // Véhicule ou vaisseau spatial enregistré « Créature » (avant la 1.0) : montré tel qu'il sera enregistré.
     this.subNotes = machineTypes(this.form);
     // Un emblème est rangé avec les jetons (pas une carte de deck), mais son formulaire est le sien.
     this.form.emblem = !!(this.form.emblem || (entry && entry.emblem));

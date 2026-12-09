@@ -22,7 +22,7 @@ final class EnglishLines {
     private static final Map<String, String> CACHE = Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(final Map.Entry<String, String> eldest) {
-            return size() > 400;
+            return size() > 3000;
         }
     });
 
@@ -84,12 +84,18 @@ final class EnglishLines {
 
     /** Le texte, ses lignes anglaises connues en français. */
     static String translate(final String text) {
-        if (text == null || text.isEmpty() || !english(text)) {
+        if (text == null || text.isEmpty()) {
             return text;
         }
+        // Le même texte revient à chaque photo de la partie : la réponse gardée d'abord (texte déjà français compris),
+        // avant même de chercher s'il y a de l'anglais (plusieurs expressions régulières par texte).
         final String hit = CACHE.get(text);
         if (hit != null) {
             return hit;
+        }
+        if (!english(text)) {
+            CACHE.put(text, text);
+            return text;
         }
         final String[] lines = text.split("\n", -1);
         final StringBuilder out = new StringBuilder(text.length());
